@@ -219,9 +219,14 @@ export class AudioCppEngine {
     await this.#starting;
   }
 
+  /** True while the child process is still alive. */
+  isRunning() {
+    return Boolean(this.#process && this.#process.exitCode === null && this.#process.signalCode === null);
+  }
+
   /** Residency is known only after a successful request on this live process. */
   isWarm(model = MODEL_ID) {
-    return Boolean(this.#url && this.#process && this.#process.exitCode === null && this.#process.signalCode === null && this.#warmModel === model);
+    return Boolean(this.#url && this.isRunning() && this.#warmModel === model);
   }
 
   /** Runs one request (YuE2 unless `model` names the voice) and resolves with the raw engine response. */

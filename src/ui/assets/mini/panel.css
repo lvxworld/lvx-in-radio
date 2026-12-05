@@ -47,6 +47,7 @@ button:focus-visible { outline: 2px solid #f2a33a; outline-offset: 4px; }
 .is-playing #play { animation: play-breathe 3.6s ease-in-out infinite; }
 @keyframes play-breathe { 0%, 100% { box-shadow: 0 0 14px #f2a33a22; } 50% { box-shadow: 0 0 26px #f2a33a66; } }
 @media (prefers-reduced-motion: reduce) { .is-playing #play { animation: none; } }
+html[data-window-hidden='true'] *, html[data-window-hidden='true'] *::before, html[data-window-hidden='true'] *::after { animation-play-state: paused !important; }
 
 #generation-control { position:absolute; left:28px; bottom:64px; margin:0; }
 #generation-control[hidden] { display:none; }

@@ -114,7 +114,7 @@ async function atomic(path, data) {
 export class DjDesk extends EventEmitter {
   #dataDir; #cacheDir; #settingsFile; #station; #engine; #model; #voice; #llm; #llmModelDir = null;
   #prompts; #freeMemory; #isWarm; #newsUrgent; #settings; #llmCommand;
-  #lastLine = null; #last = null; #nextSlot = null; #preview = null; #tier = null; #active = null; #introduction = null; #introductionTimer = null; #modelPoll = null;
+  #lastLine = null; #last = null; #nextSlot = null; #preview = null; #tier = null; #active = null; #introduction = null; #introductionTimer = null; #modelPoll = null; #offModelEvents = null;
   #states = new Map(); #openers = []; #writerStructures = []; #writerHumour = []; #closed = false; #ready = false; #missing = ['llm', 'voice'];
 
   #slotEverySong; #bundledPreviews = new Map(); #previewsDir; #luxChoices = {}; #headlines; #newsAt = 0; #mentioned = new Set(); #luxCoHosts = {};
@@ -162,13 +162,34 @@ export class DjDesk extends EventEmitter {
     await this.#save();
     await this.settings();
     if (!this.#ready) { this.#settings.enabled = false; await this.#save(); }
-    let modelStamp = '';
-    this.#modelPoll = setInterval(async () => {
-      const [model, voice] = await Promise.all([this.#model.snapshot(), this.#voice.snapshot()]);
-      const stamp = JSON.stringify([model, voice]);
-      if (stamp !== modelStamp) { modelStamp = stamp; await this.settings(); this.emit('change'); }
-    }, 500);
-    this.#modelPoll.unref?.();
+    let modelStamp = JSON.stringify(await Promise.all([this.#model.snapshot(), this.#voice.snapshot()]));
+    let checkingModels = false, recheckModels = false;
+    const checkModels = async () => {
+      if (this.#closed) return;
+      if (checkingModels) { recheckModels = true; return; }
+      checkingModels = true;
+      try {
+        do {
+          recheckModels = false;
+          const [model, voice] = await Promise.all([this.#model.snapshot(), this.#voice.snapshot()]);
+          const stamp = JSON.stringify([model, voice]);
+          if (stamp !== modelStamp) { modelStamp = stamp; await this.settings(); this.emit('change'); }
+        } while (recheckModels && !this.#closed);
+      } finally { checkingModels = false; }
+    };
+    if (typeof this.#model?.on === 'function' && typeof this.#voice?.on === 'function') {
+      const onModelChange = () => { void checkModels(); };
+      this.#model.on('change', onModelChange);
+      this.#voice.on('change', onModelChange);
+      this.#offModelEvents = () => {
+        this.#model.off?.('change', onModelChange);
+        this.#voice.off?.('change', onModelChange);
+      };
+    } else {
+      // Fallback for plain test stubs without change events.
+      this.#modelPoll = setInterval(() => { void checkModels(); }, 500);
+      this.#modelPoll.unref?.();
+    }
   }
 
   async #save() { await atomic(this.#settingsFile, JSON.stringify({ version: 1, ...this.#settings, stations: this.#luxChoices, coHosts: this.#luxCoHosts })); }
@@ -719,5 +740,5 @@ export class DjDesk extends EventEmitter {
     }
     if (this.#lastLine?.songId === songId) this.#lastLine = null;
   }
-  async close() { this.#closed = true; clearInterval(this.#modelPoll); clearTimeout(this.#introductionTimer); await this.cancel('close'); await this.#llm?.close(); }
+  async close() { this.#closed = true; this.#offModelEvents?.(); this.#offModelEvents = null; clearInterval(this.#modelPoll); clearTimeout(this.#introductionTimer); await this.cancel('close'); await this.#llm?.close(); }
 }

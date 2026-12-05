@@ -52,6 +52,7 @@ export async function startRadio(config, { wrapEngine = engine => engine } = {})
       return { ...files, ready: files.ready && (await setup.snapshot()).ready };
     },
   });
+  setup.on('change', () => { void station.refreshModel(); });
   live.on('change', () => station.emit('change'));
   const news = new NewsDesk({
     path: config.news.path,

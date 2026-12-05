@@ -211,6 +211,7 @@ export class DjTalkOver {
     this.musicIn.connect(destination);
     this.cancelReason = null;
     this.events = [];
+    this.voiceConnected = false;
     this.buildVoiceChain();
   }
 
@@ -234,9 +235,25 @@ export class DjTalkOver {
     this.highShelf.connect(this.compressor);
     this.compressor.connect(this.makeup);
     this.makeup.connect(this.voiceOut);
-    this.voiceOut.connect(this.dry); this.dry.connect(this.destination);
-    this.voiceOut.connect(this.convolver); this.convolver.connect(this.wet); this.wet.connect(this.destination);
+    this.voiceOut.connect(this.dry);
+    this.voiceOut.connect(this.convolver); this.convolver.connect(this.wet);
     this.applyPreset(p);
+  }
+
+  /** Connects the EQ/reverb chain only while a voice is playing, avoiding idle convolver work. */
+  connectVoiceOutput() {
+    if (this.voiceConnected) return;
+    this.dry.connect(this.destination);
+    this.wet.connect(this.destination);
+    this.voiceConnected = true;
+  }
+
+  disconnectVoiceOutput() {
+    if (!this.voiceConnected || this.voice || this.previewVoice) return;
+    try { this.dry.disconnect(); } catch { /* ignore */ }
+    try { this.wet.disconnect(); } catch { /* ignore */ }
+    this.voiceConnected = false;
+    this.onIdle?.();
   }
 
   /** Apply a preset from the server. The room is rebuilt only when its length or decay change. */
@@ -328,6 +345,7 @@ export class DjTalkOver {
     this.stopPreview(0);
     if (this.phase !== 'ducking') this.duck();
     const el = this.voice = this.createAudio();
+    this.connectVoiceOutput();
     el.preload = 'auto';
     el.src = this.clip.url;
     try { this.source = this.ctx.createMediaElementSource(el); this.source.connect(this.voiceIn); } catch { this.source = null; }
@@ -359,6 +377,7 @@ export class DjTalkOver {
     this.stopPreview(0);
     if (preset) this.setPreset(preset);
     const el = this.previewVoice = this.createAudio();
+    this.connectVoiceOutput();
     el.preload = 'auto';
     el.src = clip.url;
     try { this.previewSource = this.ctx.createMediaElementSource(el); this.previewSource.connect(this.voiceIn); } catch { this.previewSource = null; }
@@ -422,6 +441,7 @@ export class DjTalkOver {
       try { el?.pause(); } catch { /* already gone */ }
       if (el) { el.onended = null; el.onerror = null; el.removeAttribute?.('src'); }
       try { source?.disconnect(); } catch { /* already disconnected */ }
+      this.disconnectVoiceOutput();
     };
     if (afterMs > 0) setTimeout(dispose, afterMs); else dispose();
   }
@@ -435,6 +455,7 @@ export class DjTalkOver {
     this.cancel('destroy');
     this.stopPreview(0);
     this.disposeVoice(0);
+    this.voiceConnected = false;
     for (const node of [this.musicIn, this.voiceIn, this.highpass, this.lowShelf, this.presence, this.highShelf, this.compressor, this.makeup, this.voiceOut, this.dry, this.wet, this.convolver]) { try { node.disconnect(); } catch { /* ignore */ } }
   }
 }

@@ -53,6 +53,7 @@ async function run() {
     await waitFor(async () => await read("document.querySelector('#status').textContent") === 'ON AIR');
     assert.equal(await read("document.querySelector('#track').textContent"), 'Test song');
     await waitFor(async () => await main.webContents.executeJavaScript('window.visualsActive===true'));
+    await waitFor(async () => await read("document.documentElement.dataset.windowHidden==='false'"));
     await waitFor(async () => await read("document.querySelector('#dial').width>0"));
     const alignment = await read(`(()=>{
       const selectors=['.station-dial','.frequency','#station','#track','#play'];
@@ -111,6 +112,7 @@ async function run() {
     assert.deepEqual(main.getBounds(), bounds, 'Open radio must keep the previous window bounds');
     assert.equal(panel.isVisible(), false);
     await waitFor(async () => await main.webContents.executeJavaScript('window.visualsActive===false'));
+    await waitFor(async () => await read("document.documentElement.dataset.windowHidden==='true'"));
     menuBar.showCompact();
     await waitFor(async () => await read("document.body.classList.contains('is-compact')&&!document.querySelector('#tray').hidden"));
     assert.equal(main.isVisible(), false, 'compact mode hides the normal window');

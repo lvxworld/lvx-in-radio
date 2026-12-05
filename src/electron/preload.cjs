@@ -24,6 +24,12 @@ contextBridge.exposeInMainWorld('LvxDesktop', {
     ipcRenderer.on('radio:visuals-active', listener);
     return () => ipcRenderer.removeListener('radio:visuals-active', listener);
   },
+  onWindowVisible: (callback) => {
+    const listener = (_event, visible) => callback(visible === true);
+    ipcRenderer.on('radio:window-visible', listener);
+    ipcRenderer.send('radio:window-visible-sync');
+    return () => ipcRenderer.removeListener('radio:window-visible', listener);
+  },
   onTogglePlay: (callback) => {
     const listener = () => callback();
     ipcRenderer.on('radio:toggle-play', listener);

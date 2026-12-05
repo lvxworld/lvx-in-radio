@@ -1,3 +1,4 @@
+import { EventEmitter } from 'node:events';
 import { createReadStream } from 'node:fs';
 import { access, constants, mkdir, open, readFile, rename, rm, stat, statfs, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
@@ -19,7 +20,7 @@ export function huggingFaceHub(env = process.env) {
 }
 
 /** Owns the resumable model installation, not the music engine or the player. */
-export class ModelSetup {
+export class ModelSetup extends EventEmitter {
   #engine;
   #files;
   #componentChecks;
@@ -33,8 +34,10 @@ export class ModelSetup {
   #state = { status: 'idle', bytes: 0, error: null, file: '', accepted: false };
   #verified = {};
   #closed = false;
+  #lastEmitAt = 0;
 
   constructor(engine, { files = manifest.files, fetchFile = fetch, freeSpace, hub = huggingFaceHub(), components } = {}) {
+    super();
     this.#hub = hub;
     this.#engine = engine;
     this.#ownedDir = engine.modelDir;
@@ -62,6 +65,14 @@ export class ModelSetup {
     else if (stamps) this.#launch(() => this.#verifyDirectory());
     else if (fresh) { const cached = await this.#cachedSnapshot(); if (cached) this.#launch(() => this.#useCache(cached)); }
     await this.#progress();
+    this.#notify(true);
+  }
+
+  #notify(force = false) {
+    const now = Date.now();
+    if (!force && now - this.#lastEmitAt < 250) return;
+    this.#lastEmitAt = now;
+    this.emit('change');
   }
 
   // The pinned revision's snapshot in the Hugging Face cache, when it holds every file at its size.
@@ -88,6 +99,7 @@ export class ModelSetup {
     if (this.#state.status === 'ready' && JSON.stringify(await this.#stamps()) !== JSON.stringify(this.#verified)) {
       this.#state.status = 'idle';
       this.#state.error = 'The model files have changed or are missing. Choose the folder again or resume setup.';
+      this.#notify(true);
     }
     const components = [];
     for (const check of this.#componentChecks) {
@@ -101,10 +113,11 @@ export class ModelSetup {
     if (this.#work) throw new Error('Setup is already running');
     this.#controller = new AbortController();
     this.#state.error = null;
+    this.#notify(true);
     this.#work = action().catch(error => {
       if (this.#controller.signal.aborted) this.#state.status = 'paused';
       else { this.#state.status = 'error'; this.#state.error = error.code === 'ENOSPC' ? 'Not enough free space. Free some space and resume setup.' : /fetch|ECONN|ENOTFOUND|network/i.test(error.message) ? 'Network connection lost. Your progress is saved. Check your connection and resume.' : error.message; }
-    }).finally(() => { this.#work = null; });
+    }).finally(() => { this.#work = null; this.#notify(true); });
   }
 
   async download(accepted) {
@@ -117,6 +130,7 @@ export class ModelSetup {
       await mkdir(this.#ownedDir, { recursive: true });
       await this.#save();
       this.#state.status = 'verifying';
+      this.#notify(true);
       const complete = new Set();
       for (const file of this.#files) {
         const target = join(this.#ownedDir, file.path);
@@ -147,6 +161,7 @@ export class ModelSetup {
     if (offset > file.size) { await rm(part, { force: true }); offset = 0; }
     if (offset < file.size) {
       this.#state.status = 'downloading';
+      this.#notify(true);
       const response = await this.#fetch(file.url, { headers: offset ? { Range: `bytes=${offset}-` } : {}, signal: this.#controller.signal });
       if (!response.ok) throw new Error(`Could not download ${file.path} (HTTP ${response.status}). Check your connection and resume.`);
       if (response.status === 206) {
@@ -169,9 +184,11 @@ export class ModelSetup {
     }
     if (await sizeOf(part) < file.size) throw new Error('The download ended early. Your progress is saved; resume to continue.');
     this.#state.status = 'verifying';
+    this.#notify(true);
     if (!(await this.#verify(part, file))) { await rm(part, { force: true }); throw new Error(`The integrity check failed for ${file.path}. Resume to download a fresh copy.`); }
     await rename(part, target);
     await this.#progress();
+    this.#notify(true);
   }
 
   async #verify(path, file) {
@@ -191,6 +208,7 @@ export class ModelSetup {
 
   async #verifyDirectory() {
     this.#state.status = 'verifying';
+    this.#notify(true);
     for (const file of this.#files) {
       this.#controller.signal.throwIfAborted();
       this.#state.file = file.path;
@@ -215,6 +233,7 @@ export class ModelSetup {
     this.#state.status = 'ready';
     this.#state.file = '';
     this.#state.bytes = this.#files.reduce((sum, f) => sum + f.size, 0);
+    this.#notify(true);
   }
 
   async #save() {
@@ -226,7 +245,10 @@ export class ModelSetup {
   async #progress() {
     let bytes = 0;
     for (const f of this.#files) bytes += Math.min(f.size, await sizeOf(join(this.#engine.modelDir, f.path)) + await sizeOf(join(this.#engine.modelDir, f.path + '.part')));
-    this.#state.bytes = bytes;
+    if (bytes !== this.#state.bytes) {
+      this.#state.bytes = bytes;
+      this.#notify(false);
+    }
   }
 
   async pause() {

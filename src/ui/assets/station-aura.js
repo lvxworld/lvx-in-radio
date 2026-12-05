@@ -255,6 +255,8 @@ export class StationAura {
   #lastFrame = 0;
   #slowFrames = 0;
   #frame = 0;
+  #paused = false;
+  #destroyed = false;
   #reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
   constructor(canvas, { levels, origin, stir = () => 0 }) {
@@ -271,13 +273,21 @@ export class StationAura {
       return;
     }
     window.addEventListener('resize', this.#fit);
+    document.addEventListener('visibilitychange', this.#syncLoop);
     this.#fit();
-    this.#frame = requestAnimationFrame(this.#draw);
+    this.#syncLoop();
   }
 
   /** Colours are hex strings, most prominent first. They blend over from the last set. */
   setColors(colors) {
     this.#targetColors = [0, 1, 2].map((index) => rgbOf(colors[index % colors.length]));
+    this.#syncLoop();
+  }
+
+  /** Pauses WebGL rendering completely while the owning window is hidden. */
+  setPaused(paused) {
+    this.#paused = paused === true;
+    this.#syncLoop();
   }
 
   /** A station was found: send one ring of light out from the dial. */
@@ -287,10 +297,28 @@ export class StationAura {
   }
 
   destroy() {
+    this.#destroyed = true;
     cancelAnimationFrame(this.#frame);
+    this.#frame = 0;
     window.removeEventListener('resize', this.#fit);
+    document.removeEventListener('visibilitychange', this.#syncLoop);
     this.#gl?.getExtension('WEBGL_lose_context')?.loseContext();
   }
+
+  #syncLoop = () => {
+    const active = !this.#destroyed && Boolean(this.#gl) && Boolean(this.#targetColors) && !this.#paused && !document.hidden;
+    if (!active) {
+      if (this.#frame) {
+        cancelAnimationFrame(this.#frame);
+        this.#frame = 0;
+      }
+      return;
+    }
+    if (!this.#frame) {
+      this.#lastFrame = performance.now();
+      this.#frame = requestAnimationFrame(this.#draw);
+    }
+  };
 
   #setUp() {
     const gl = this.#canvas.getContext('webgl', { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: 'low-power' });
@@ -315,7 +343,10 @@ export class StationAura {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     this.#grains = Array.from({ length: DUST_COUNT }, createGrain);
-    this.#canvas.addEventListener('webglcontextlost', () => cancelAnimationFrame(this.#frame));
+    this.#canvas.addEventListener('webglcontextlost', () => {
+      cancelAnimationFrame(this.#frame);
+      this.#frame = 0;
+    });
   }
 
   #fit = () => {
@@ -528,11 +559,12 @@ export class StationAura {
   }
 
   #draw = (now) => {
-    this.#frame = requestAnimationFrame(this.#draw);
-    if (document.hidden || !this.#targetColors) {
+    this.#frame = 0;
+    if (this.#destroyed || this.#paused || document.hidden || !this.#targetColors || !this.#gl) {
       this.#lastFrame = now;
       return;
     }
+    this.#frame = requestAnimationFrame(this.#draw);
     if (!this.#canvas.width) this.#fit();
     const elapsedMs = now - this.#lastFrame;
     this.#lastFrame = now;
