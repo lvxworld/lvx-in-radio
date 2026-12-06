@@ -8,7 +8,10 @@
 @font-face { font-family:'JetBrains Mono'; src:url("http://127.0.0.1:8790/assets/fonts/font-6.woff2") format('woff2'); font-weight:400; }
 :root { --ink:#f3ead9; --dim:#9a8f7d; --amber:#f2a33a; --red:#d9574a; --gold:#e8c27a; --line:#231c16; }
 /* XMAS on: the amber texts and labels of Create turn red */
-.win.xmas-on { --amber:#e0574b; --gold:#ec8d80; }
+.win.xmas-on { --amber:#e0574b; --gold:#ec8d80; --key-hi:#ffd9d2; --key-mid:#e0362e; --key-lo:#9a1a16; --key-ink:#fff; --key-ring:#3a1715; }
+.win { --key-hi:#ffd27a; --key-mid:#f2a33a; --key-lo:#b86d16; --key-ink:#3a2208; --key-ring:#3a2a17; }
+/* the power keys (Vocals, Describe, Tune in) follow the same accent */
+.win.xmas-on .toggle.locked .knob.off { color:#8a4a44; border-color:#4a221e; }
 * { box-sizing:border-box; }
 html,body { margin:0; height:100%; }
 body { background:#070605; color:var(--ink); font-family:'Space Grotesk', system-ui, sans-serif; padding:22px; }
@@ -38,7 +41,7 @@ svg.dial { display:block; width:100%; max-width:360px; margin:6px auto 0; aspect
 .hint { text-align:center; font:500 10px 'JetBrains Mono', monospace; letter-spacing:.18em; color:#7d7262; margin:4px 0 20px; }
 .toggle { display:flex; gap:12px; align-items:center; border:1px solid #2a231b; border-radius:999px; padding:9px 12px; margin-top:12px; background:#0f0c0aaa; }
 .knob { width:36px; height:36px; border-radius:50%; flex:none; display:grid; place-items:center; font-size:15px; }
-.knob.on { background:radial-gradient(circle at 40% 35%, #ffd27a, #f2a33a 60%, #b86d16); color:#3a2208; box-shadow:0 0 0 3px #3a2a17, 0 0 16px #f2a33a55; }
+.knob.on { background:radial-gradient(circle at 40% 35%, var(--key-hi), var(--key-mid) 60%, var(--key-lo)); color:var(--key-ink); box-shadow:0 0 0 3px var(--key-ring), 0 0 16px color-mix(in srgb, var(--key-mid) 35%, transparent); }
 .knob.off { background:#16120f; border:1px solid #2d251c; color:#5d5345; }
 .toggle small { display:block; font:500 9.5px 'JetBrains Mono', monospace; letter-spacing:.2em; color:var(--amber); }
 .toggle b { font-weight:500; font-size:15px; display:block; }
@@ -228,13 +231,13 @@ document.querySelectorAll('[data-ornament]').forEach(b=>{b.innerHTML=`<button cl
 /* ---------- tune in (active) ---------- */
 (function(){
   const svg=document.getElementById('tune'),cx=110,cy=110;
-  const gg=el('radialGradient',{id:'tg',cx:.42,cy:.38,r:.7},svg);el('stop',{offset:0,'stop-color':'#ffe6a8'},gg);el('stop',{offset:.55,'stop-color':'#f2a33a'},gg);el('stop',{offset:1,'stop-color':'#a85e12'},gg);
+  const gg=el('radialGradient',{id:'tg',cx:.42,cy:.38,r:.7},svg);el('stop',{offset:0,style:'stop-color:var(--key-hi)'},gg);el('stop',{offset:.55,style:'stop-color:var(--key-mid)'},gg);el('stop',{offset:1,style:'stop-color:var(--key-lo)'},gg);
   el('circle',{cx,cy,r:96,fill:'none',stroke:'#3b322a','stroke-width':4},svg);
-  el('path',{d:arc(cx,cy,96,Math.PI*.62,Math.PI*1.38),fill:'none',stroke:'#f2a33a','stroke-width':4,'stroke-linecap':'round'},svg);
+  el('path',{d:arc(cx,cy,96,Math.PI*.62,Math.PI*1.38),fill:'none',style:'stroke:var(--key-mid)','stroke-width':4,'stroke-linecap':'round'},svg);
   for(let i=0;i<48;i++){const a=i/48*Math.PI*2;el('line',{x1:cx+Math.cos(a)*76,y1:cy+Math.sin(a)*76,x2:cx+Math.cos(a)*(i%4?82:86),y2:cy+Math.sin(a)*(i%4?82:86),stroke:'#4a3e31','stroke-width':1.3},svg)}
   el('circle',{cx,cy,r:58,fill:'none',stroke:'#3a2c1f'},svg);
-  el('circle',{cx,cy,r:40,fill:'url(#tg)',style:'filter:drop-shadow(0 0 16px #f2a33a88)'},svg);
-  txt(svg,cx,cy+6,'((•))',Object.assign({'font-size':13,fill:'#4a2a08'},mono));
+  el('circle',{cx,cy,r:40,fill:'url(#tg)',style:'filter:drop-shadow(0 0 16px color-mix(in srgb, var(--key-mid) 55%, transparent))'},svg);
+  txt(svg,cx,cy+6,'((•))',Object.assign({'font-size':13,style:'fill:var(--key-ink)'},mono));
   txt(svg,cx,cy+74,'TUNE IN',Object.assign({'font-size':11,'letter-spacing':'3',style:'fill:var(--amber)'},mono));
 })();
 
