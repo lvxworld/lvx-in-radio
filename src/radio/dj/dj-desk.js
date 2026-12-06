@@ -11,8 +11,9 @@ import djLlmManifest from '../../engine/dj-llm-manifest.json' with { type: 'json
 import { DJ_IDS, luxStationDj, styleFor } from './dj-style.js';
 import { PREVIEW_TEXT, VOICE_VERSION, loadBundledPreviews, previewPromptHash } from './dj-preview.js';
 import { familySafe } from './family.js';
+import { hostFitsStyle } from '../../ui/assets/dj-flow.js';
 
-// v3: family validation and host-specific voices invalidate older breaks.
+// Bump when line validation or the voice options change: cached breaks are keyed on it.
 const LINE_VERSION = 'dj-duo-v3';
 // A break mentions at most one news story per hour, from the newest bulletin, never the same one twice.
 const NEWS_EVERY_MS = 60 * 60_000;
@@ -218,7 +219,7 @@ export class DjDesk extends EventEmitter {
   coHost(djId, styleId, choice) {
     const dj = this.#prompts.djs.find((entry) => entry.id === djId);
     if (!dj || choice === null) return { coHost: null, coHostChosen: Boolean(dj) };
-    const chosen = this.#prompts.djs.find((entry) => entry.id === choice && entry.gender !== dj.gender && (!entry.onlyFor || entry.onlyFor.includes(styleId)));
+    const chosen = this.#prompts.djs.find((entry) => entry.id === choice && entry.gender !== dj.gender && hostFitsStyle(entry, styleId));
     return chosen ? { coHost: chosen.id, coHostChosen: true } : { coHost: coHostFor(this.#prompts.djs, dj, styleId)?.id ?? null, coHostChosen: false };
   }
 
@@ -470,7 +471,6 @@ export class DjDesk extends EventEmitter {
    * story before the handoff), then a single line (two tries); otherwise a style template.
    */
   async #lineText(raw, style, tier, signal, hosts, story = null) {
-    if (style.family) story = null;
     const title = djTitle(raw.next?.title);
     if (!title) throw new Error('The next song has no title the DJ can say');
     const context = { ...raw, next: { ...raw.next, title } };
@@ -599,6 +599,7 @@ export class DjDesk extends EventEmitter {
         if (mode !== 'preview') this.#tier = tier;
         if (!line && tier === 1) {
           await this.#writer(await this.#model.snapshot());
+          // A family break never reads a headline, so the decision is made before the story is fetched.
           line = await this.#lineText(context, style, tier, active.controller.signal, hosts, mode === 'slot' && !style.family ? this.#story() : null);
           const after = await this.#freeMemory();
           if ((typeof after === 'number' ? after : after?.availableBytes ?? 0) < 10 * 1024 ** 3) await this.#llm.stop();

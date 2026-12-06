@@ -1,6 +1,6 @@
 import { EventEmitter } from 'node:events';
 
-/** Build switch: the first release made after the cutoff turns this off. */
+/** The 2026 Christmas edition ships on; a build with this off is inactive on any day. */
 export const CHRISTMAS_EDITION = true;
 
 /** Local midnight beginning 26 December 2026; the year is pinned so it never returns. */
@@ -54,10 +54,9 @@ export class Season extends EventEmitter {
 
   /** Rechecks every minute while the edition is on; an inactive season needs no clock. */
   start() {
-    if (!this.#active || this.#timer) return this;
+    if (!this.#active || this.#timer) return;
     this.#timer = setInterval(() => this.#tick(), this.#tickMs);
     this.#timer.unref?.();
-    return this;
   }
 
   close() {

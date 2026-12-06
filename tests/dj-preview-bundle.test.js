@@ -41,7 +41,7 @@ test('the bundled manifest is current: ordinary DJs plus available seasonal clip
   assert.equal(prompts.djs.length, 8);
   for (const dj of prompts.djs) {
     const entry = manifest.clips.find((clip) => clip.djId === dj.id);
-    // Christmas voice renders are deferred to the scheduled GPU work; ordinary clips remain required.
+    // A seasonal host may ship without a clip; an ordinary DJ always needs one.
     if (!entry && dj.onlyFor?.includes('christmas')) continue;
     assert.ok(entry, `${dj.id} has a bundled clip`);
     const styleId = previewStyleFor(dj, prompts.styles);

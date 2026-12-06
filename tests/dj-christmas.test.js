@@ -88,7 +88,7 @@ http.createServer(async (req, res) => {
     }
     return desk.snapshot().lastLine;
   };
-  return { desk, engine, context, produce, requests, headlineReads: () => headlineReads };
+  return { desk, engine, produce, requests, headlineReads: () => headlineReads };
 }
 
 test('Christmas gets Santa and Mrs. Claus by default, preserves No DJ, and leaves DJs off', async t => {

@@ -4,6 +4,11 @@ const gb = (bytes) => ((Number(bytes) || 0) / 1e9).toFixed(1);
 
 const MISSING_WORDS = { llm: 'the script model', voice: 'the News voice' };
 
+/** A host is only offered on the styles it is made for; a host without `onlyFor` suits every style. */
+export function hostFitsStyle(dj, styleId) {
+  return !dj?.onlyFor || dj.onlyFor.includes(styleId);
+}
+
 /** "Needs the script model and the News voice", or '' when nothing is missing. */
 export function missingWords(missing = []) {
   const words = missing.map((name) => MISSING_WORDS[name] ?? name);
@@ -116,7 +121,7 @@ export function previewState(preview, djId, pendingId) {
 
 /** Selector rows for a station: None first, then DJs that fit its style, then the rest. */
 export function stationDjChoices(djs = [], style = 'generic') {
-  djs = djs.filter(dj => !dj.onlyFor || dj.onlyFor.includes(style));
+  djs = djs.filter((dj) => hostFitsStyle(dj, style));
   // A generic station has no particular fit: nobody is promoted, nobody is labelled.
   const fits = style === 'generic' ? [] : djs.filter((dj) => (dj.bestFor ?? []).includes(style));
   const others = djs.filter((dj) => !fits.includes(dj));

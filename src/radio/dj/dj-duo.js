@@ -1,6 +1,7 @@
 import { buildDjWriterRequest } from './prompts.js';
 import { readWav, writeWav } from '../../engine/wav.js';
 import { normalizeSpeech } from '../news/news-script.js';
+import { hostFitsStyle } from '../../ui/assets/dj-flow.js';
 
 /** JSON schema for the writer: 2–4 alternating turns. llama-server turns it into a grammar. */
 const SCHEMA = { type: 'object', properties: { turns: { type: 'array', minItems: 2, maxItems: 4, items: { type: 'object', properties: { host: { enum: ['A', 'B'] }, text: { type: 'string' } }, required: ['host', 'text'] } } }, required: ['turns'] };
@@ -13,7 +14,7 @@ export const occurrences = (text, needle) => (text.match(new RegExp(`(?<![\\p{L}
 
 /** The station DJ's co-host: the other sex, the one suited to the style first. Null when the catalog has none. */
 export function coHostFor(djs, dj, styleId) {
-  const others = djs.filter((entry) => entry.gender && dj?.gender && entry.gender !== dj.gender && (!entry.onlyFor || entry.onlyFor.includes(styleId)));
+  const others = djs.filter((entry) => entry.gender && dj?.gender && entry.gender !== dj.gender && hostFitsStyle(entry, styleId));
   return others.find((entry) => entry.id === dj?.partner) ?? others.find((entry) => entry.bestFor?.includes(styleId)) ?? others[0] ?? null;
 }
 
