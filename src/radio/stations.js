@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { dirname } from 'node:path';
 
 import { bucketFor } from './library.js';
+import { lockChristmas } from './christmas-lock.js';
+import { CHRISTMAS, isChristmas } from '../ui/assets/christmas.js';
 
 const FREQUENCY_COUNT = 26;
 const FIRST_FREQUENCY = 6;
@@ -14,6 +16,12 @@ function soundKey(config) {
 
 function cleanText(value, fallback) {
   return typeof value === 'string' && value.trim() ? value.trim().slice(0, MAX_TEXT_CHARS) : fallback;
+}
+
+function christmasIdentity(config) {
+  return isChristmas(config)
+    ? { name: config.instrumental ? CHRISTMAS.stInstrumental : CHRISTMAS.st, quote: CHRISTMAS.tag }
+    : {};
 }
 
 /** The stations a listener has created, each on its own frequency. */
@@ -64,6 +72,7 @@ export class StationStore {
 
   /** The same sound returns to its station; a new sound gets a new frequency. */
   async open(config, { name, quote, chosenName }) {
+    config = lockChristmas(config);
     let station = this.#stations.find((entry) => soundKey(entry.config) === soundKey(config));
     if (!station) {
       const k = this.#freeFrequency();
@@ -79,6 +88,7 @@ export class StationStore {
     }
     Object.assign(station, { config, lastPlayedAt: new Date().toISOString() });
     if (chosenName) station.name = cleanText(chosenName, station.name);
+    Object.assign(station, christmasIdentity(config));
     await this.#save();
     return station;
   }
@@ -87,11 +97,13 @@ export class StationStore {
     const station = this.get(id);
     if (!station) throw new RangeError('Unknown station');
     station.name = cleanText(name, station.name);
+    Object.assign(station, christmasIdentity(station.config));
     await this.#save();
   }
 
   async touch(station, changes = {}) {
     Object.assign(station, changes, { lastPlayedAt: new Date().toISOString() });
+    Object.assign(station, christmasIdentity(station.config));
     await this.#save();
   }
 

@@ -6,6 +6,7 @@ import { wavDurationSeconds } from '../engine/wav.js';
 import { ModelMissingError } from '../engine/availability.js';
 import { scoreFromPlan } from './instrumental.js';
 import { bucketFor } from './library.js';
+import { lockChristmas } from './christmas-lock.js';
 import { buildStyle, validateConfig } from './style.js';
 import { DJ_IDS, stationCoHostChoice, stationDj, styleFor } from './dj/dj-style.js';
 import { CHRISTMAS_TITLES, isChristmas } from '../ui/assets/christmas.js';
@@ -116,9 +117,13 @@ export class RadioStation extends EventEmitter {
   async tune(config, { fromLibrary = false, stationId, identity = {}, paused = false } = {}) {
     await this.#dj?.cancel('station changed');
     const lux = this.#catalog?.station(stationId) ?? null;
-    if (!lux) validateConfig(config);
+    if (!lux) {
+      config = lockChristmas(config);
+      validateConfig(config);
+    }
     const saved = stationId && !lux ? this.#stations.get(stationId) : null;
     if (stationId && !lux && !saved) throw new RangeError('Unknown station');
+    if (isChristmas(saved?.config) && !isChristmas(config)) throw new TypeError('Christmas has a fixed sound');
     await this.#refreshModel();
     if (!lux && !fromLibrary) {
       if (!this.#modelReady) throw new ModelMissingError();
@@ -207,6 +212,7 @@ export class RadioStation extends EventEmitter {
    * changes on air: the listener tunes in when they want, from the library.
    */
   async prepare(config, { identity = {} } = {}) {
+    config = lockChristmas(config);
     validateConfig(config);
     await this.#refreshModel();
     if (!this.#modelReady) throw new ModelMissingError();
@@ -283,9 +289,11 @@ export class RadioStation extends EventEmitter {
 
   /** Applies to songs not yet started: a running generation cannot change. */
   steer(config) {
+    config = lockChristmas(config);
     validateConfig(config);
     const session = this.#requireSession();
     if (session.lux) return;
+    if (isChristmas(session.config) && !isChristmas(config)) throw new TypeError('Christmas has a fixed sound');
     session.config = config;
     this.#stations.touch(session.station, { config }).catch((error) => console.error(error.message));
     const tail = session.tracks.at(-1);

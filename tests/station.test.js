@@ -23,7 +23,7 @@ import { decodeCode, encodeCode } from '../src/ui/assets/lvx-code.js';
 import { answerFrom, createDeck, tempoFromTaps } from '../src/ui/assets/signal-game.js';
 import { buildStyle, GENRES, validateConfig } from '../src/radio/style.js';
 import { createApp, listen } from '../src/server/app.js';
-import { canonicalChristmas, CHRISTMAS_TITLES } from '../src/ui/assets/christmas.js';
+import { canonicalChristmas, CHRISTMAS, CHRISTMAS_TITLES } from '../src/ui/assets/christmas.js';
 
 const config = { mix: { Jazz: 30, 'Lo-fi': 70 }, energy: 25, bpm: 80, dark: 30, melody: true, mood: 'Sunday light' };
 
@@ -1763,5 +1763,100 @@ describe('christmas library', () => {
     const song = library.pick(bucketFor(christmas), new Set(), stationId);
     assert.ok(CHRISTMAS_TITLES.includes(song.title));
     assert.equal(song.bucket, 'xmas-jazz+pop-steady');
+  });
+});
+
+describe('christmas lock', () => {
+  test('the shared lock canonicalizes Christmas and leaves ordinary configs unchanged', async () => {
+    const { lockChristmas } = await import('../src/radio/christmas-lock.js');
+    assert.equal(lockChristmas(config), config);
+    assert.deepEqual(lockChristmas({ ...canonicalChristmas({ seed: 5 }), hint: '', instrumental: false, extra: 'discard' }), canonicalChristmas({ seed: 5 }));
+    assert.deepEqual(lockChristmas(canonicalChristmas({ seed: 0, instrumental: true })), canonicalChristmas({ seed: 0, instrumental: true }));
+    assert.throws(() => lockChristmas({ ...canonicalChristmas(), mix: { Pop: 100 } }), { name: 'TypeError', message: 'Christmas has a fixed sound' });
+  });
+
+  test('prepare rejects a Christmas code with edited DNA before generation or persistence', async () => {
+    await assert.rejects(station.prepare({ ...canonicalChristmas({ seed: 5 }), mix: { Pop: 100 } }), { name: 'TypeError', message: 'Christmas has a fixed sound' });
+    assert.equal(engine.requests.length, 0);
+    assert.equal(stations.list().length, 0);
+    assert.equal(station.snapshot().preparation, null);
+  });
+
+  test('tune and steer reject all fixed DNA changes before ordinary validation', async () => {
+    const christmas = canonicalChristmas({ seed: 5 });
+    for (const change of [
+      { mix: { Polka: 100 } }, { energy: 46 }, { bpm: 101 }, { dark: 21 },
+      { melody: false }, { mood: 'different' }, { flavors: ['unknown'] }, { hint: 'Jazz' },
+    ]) {
+      await assert.rejects(station.tune({ ...christmas, ...change }), { name: 'TypeError', message: 'Christmas has a fixed sound' });
+    }
+    await station.tune(christmas);
+    const ownId = station.snapshot().station.id;
+    for (const change of [{ mix: { Pop: 100 } }, { mood: 'different' }, { flavors: ['unknown'] }]) {
+      assert.throws(() => station.steer({ ...christmas, ...change }), { name: 'TypeError', message: 'Christmas has a fixed sound' });
+    }
+    assert.deepEqual(stations.get(ownId).config, christmas);
+    assert.equal(engine.requests.length, 1);
+    assert.equal(engine.aborts, 0);
+  });
+
+  test('tune and steer store only canonical fields and preserve seed and vocal mode', async () => {
+    await station.tune({ ...canonicalChristmas({ seed: 5 }), hint: '', instrumental: false, extra: 'discard' });
+    assert.deepEqual(station.snapshot().station.config, canonicalChristmas({ seed: 5 }));
+    const running = station.snapshot().tracks[0];
+    station.steer({ ...canonicalChristmas({ seed: 0, instrumental: true }), hint: '', extra: 'discard' });
+    await settle();
+    assert.deepEqual(station.snapshot().station.config, canonicalChristmas({ seed: 0, instrumental: true }));
+    assert.equal(station.snapshot().station.name, CHRISTMAS.stInstrumental);
+    assert.deepEqual(running.generation, canonicalChristmas({ seed: 5 }));
+    assert.equal(engine.aborts, 0);
+  });
+
+  test('prepare stores canonical settings with the fixed name and quote', async () => {
+    const id = await station.prepare({ ...canonicalChristmas({ seed: 5 }), hint: '', extra: 'discard' }, { identity: { name: 'Other', chosenName: 'Custom', quote: 'Other quote' } });
+    assert.deepEqual(stations.get(id).config, canonicalChristmas({ seed: 5 }));
+    assert.equal(stations.get(id).name, CHRISTMAS.st);
+    assert.equal(stations.get(id).quote, CHRISTMAS.tag);
+    assert.equal(engine.requests[0].seed, 5);
+  });
+
+  for (const instrumental of [false, true]) {
+    test(`${instrumental ? 'instrumental' : 'sung'} Christmas identity stays fixed on open, rename and reopen`, async () => {
+      const christmas = canonicalChristmas({ seed: 5, instrumental });
+      const name = instrumental ? 'Snow Globe Instrumental' : 'Snow Globe';
+      const identity = { name: 'Other', chosenName: 'Custom', quote: 'Other quote' };
+      await station.tune(christmas, { identity });
+      const own = station.snapshot().station;
+      assert.equal(own.name, name);
+      assert.equal(own.quote, CHRISTMAS.tag);
+      await station.renameStation(own.id, 'Changed');
+      assert.equal(stations.get(own.id).name, name);
+      await stations.rename(own.id, 'Changed directly');
+      assert.equal(stations.get(own.id).name, name);
+      const reopened = await stations.open(christmas, identity);
+      assert.equal(reopened.id, own.id);
+      assert.equal(reopened.name, name);
+      assert.equal(reopened.quote, CHRISTMAS.tag);
+    });
+  }
+
+  test('a saved Christmas station cannot be tuned or steered with a non-Christmas config', async () => {
+    const christmas = canonicalChristmas({ seed: 5 });
+    await station.tune(christmas);
+    const ownId = station.snapshot().station.id;
+    const ordinary = { ...christmas, scenario: 'Have fun' };
+    await assert.rejects(station.tune(ordinary, { fromLibrary: true, stationId: ownId }), { name: 'TypeError', message: 'Christmas has a fixed sound' });
+    assert.throws(() => station.steer(ordinary), { name: 'TypeError', message: 'Christmas has a fixed sound' });
+    assert.deepEqual(stations.get(ownId).config, christmas);
+    assert.equal(engine.requests.length, 1);
+    assert.equal(engine.aborts, 0);
+  });
+
+  test('canonicalization still rejects invalid listener choice types', async () => {
+    for (const change of [{ instrumental: 'yes' }, { instrumental: null }, { seed: -1 }, { seed: '5' }]) {
+      await assert.rejects(station.prepare({ ...canonicalChristmas(), ...change }), TypeError);
+    }
+    assert.equal(engine.requests.length, 0);
+    assert.equal(stations.list().length, 0);
   });
 });
