@@ -22,7 +22,7 @@
 - UI copy in English. Display name **LVX in Radio**.
 - Never reorder or delete `SCENARIOS` entries; Christmas is index **9**.
 - Never edit vendored files (`assets/vendor/*`, dc-runtime) or `POC/`.
-- Decorative animation respects `prefers-reduced-motion` and stops while the window is hidden (PR #14 power rules).
+- Battery (owner, 2026-12-06): the Christmas additions must not bring back the power drain Ivan fixed in v0.2.3 (PR #14, `d751450`, `tests/power-usage.test.js`). Decorative animation respects `prefers-reduced-motion`, runs only while it is on screen, and requests no frames while the window is hidden, in menu-bar-only mode, on another tab, or when Christmas is not selected. Server timers stay `unref`'d and stop when not needed (the Season clock already does).
 - An exception in `renderVals()` blanks the window: check the console after every UI change.
 - Edition window: active until local `new Date(2026, 11, 26, 0, 0, 0)`; build switch `CHRISTMAS_EDITION = true` in this release.
 - Sung requests stay `cot=off` + lyrics `[instrumental]`; Instrumental only stays the planned/muted path. No lyric writer.
@@ -237,8 +237,8 @@
 
 **Interfaces:**
 - `mountSantaHat(svg: SVGElement, { x, y, width, rotate }) -> void`: one SVG `<image>` of `santa-hat.png` centred on (x, y), with a CSS drop shadow. In the mockup: `hat(svg, cx-70, cy-108, 140, -2)` in the 360-unit wheel
-- `startSnow(canvas: HTMLCanvasElement) -> { pause(), resume(), destroy() }`: 110 flakes plus 7 bokeh; nothing under reduced motion.
-- Both pause on `document.visibilitychange` hidden and resume when visible.
+- `startSnow(canvas: HTMLCanvasElement) -> { setPaused(paused: boolean), destroy() }`: 110 flakes plus 7 bokeh, capped at 30 fps. It follows the `dust-code.js` loop pattern from PR #14: one `#syncLoop` that runs `requestAnimationFrame` only while not destroyed, not paused and `!document.hidden`, and cancels it otherwise. The page pauses it when Create is not the visible screen, when the app reports the window hidden (`radio:window-visible`) or menu-only mode, and when Christmas is not selected. Under reduced motion it draws one still frame and stops.
+- The hat is a static image and the seal is static CSS: no infinite CSS animations anywhere.
 - Visibility rules: hat and snow only when `xmasFestive()`. The seal and the frozen columns whenever `isXmas()`. The quote footer reads "A FAMILY STATION · UNTIL 25 DECEMBER" while active, "A FAMILY STATION" after.
 
 - [ ] **Step 1: Port** from `docs/superpowers/specs/2026-12-06-christmas-edition-mockup.html`: the hat placement (`hat(...)`), the seal markup and CSS (gunmetal plaque, silver bezel, garnet line, silver holly symbol), `.frozen` (opacity .34), and the snow loop. Keep the same colours and proportions. There is no tree (dropped by the owner). The approved look is the acceptance bar.
@@ -246,11 +246,12 @@
 - [ ] **Step 3: Verify in a browser** with `node scripts/fake-radio.mjs` (stub engine; no real generation for UI checks).
   - Screenshot Create with Christmas at 1280×980 and at 1120×720; compare with the mockup. Nothing is clipped and Tune in and the footer stay visible.
   - Check that the hat clears the labels, needle and hit area, and that keyboard focus skips frozen controls.
-  - Turn on reduced motion: snow and twinkle stop.
+  - Turn on reduced motion: the snow is a still frame and no frames are requested.
   - Hide the window: no animation frames run (check with the Performance panel or a frame counter).
   - The console stays clean.
-- [ ] **Step 4: Run** `npm test`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(christmas): hat, seal and snow`.
+- [ ] **Step 4: Power test** in `tests/power-usage.test.js` style: `startSnow` requests no animation frame while `document.hidden`, while paused, after `destroy()`, and under reduced motion after its one frame; it resumes when visible and unpaused.
+- [ ] **Step 5: Run** `npm test`. Expected: PASS.
+- [ ] **Step 6: Commit** `feat(christmas): hat, seal and snow`.
 
 ### Task 10: Santa and Mrs. Claus portraits (owner gate)
 
@@ -277,6 +278,8 @@
   - Sharing a code and opening it restores Christmas.
   - Relaunch with `LVX_NOW=2026-12-26T00:00:01` (Task 5): the decorations go and the saved Christmas station still plays.
   
+  - Battery: with playback stopped and the window hidden in the menu bar, the renderer's CPU stays near zero as in v0.2.3 (`top -pid` or Activity Monitor, compare with the installed 0.2.3); Create on Christmas with snow stays light, and switching to On air stops the snow loop.
+
   Per the owner's rule, this check is not done until Santa actually speaks in the packaged app.
 - [ ] **Step 4: Hand over** the DMG path and the test command to the owner. Do not push, tag or publish.
 - [ ] **Step 5: Commit** `chore: prepare v0.2.4 Christmas edition` (local).
