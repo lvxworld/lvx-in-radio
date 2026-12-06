@@ -1117,7 +1117,7 @@ class Component extends DCLogic {
     if(active&&canvas&&!this.christmasSnow){this.christmasSnow=decor.startSnow(canvas);this.christmasSnowCanvas=canvas}
     this.christmasSnow?.setPaused(!active)}
   selectableScenarios(){return this.SCEN.map((entry,i)=>i).filter(i=>!window.LvxChristmas?.isChristmas({scenario:this.SCEN[i].n}))}
-  toggleChristmas=()=>{if(this.state.season?.christmas?.active!==true)return;const i=this.isXmas()?(this.previousScenario??0):this.SCEN.findIndex(entry=>window.LvxChristmas?.isChristmas({scenario:entry.n}));this.applyScenario(i)};
+  toggleChristmas=()=>{if(this.isXmas()){this.applyScenario(this.previousScenario??0);return}if(this.state.season?.christmas?.active===true)this.applyScenario(this.SCEN.findIndex(entry=>window.LvxChristmas?.isChristmas({scenario:entry.n})))};
   alignScenario(){const list=this.selectableScenarios();this.scA=-Math.max(0,list.indexOf(this.state.scen))*Math.PI*2/list.length;this.sTarget=null}
   syncChristmasCreate(){const s=this.state;if(this.restoringSettings)return false;
     if(this.christmasExpiredDraft){if(s.screen!=='create')this.christmasExpiredDraft=false;else if(!this.sDown&&!this.wDown&&!this.eDown&&!s.dragging){this.christmasExpiredDraft=false;if(this.isXmas()){this.applyScenario(this.previousScenario??0);return true}}}
@@ -1503,7 +1503,7 @@ class Component extends DCLogic {
     const pct=Math.min(100,s.elapsed/(this.currentDuration()||1)*100);
     const freqStr=(s.screen==='air'?s.freq:this.freqOf(s.stationK)).toFixed(1);
     return {
-      scenarioHint:christmas?'XMAS ON · SWITCH IT OFF TO PICK A MOOD':'↻ TURN TO PICK A MOOD',xmasSwitchVisible:s.season?.christmas?.active===true,xmasSwitchClass:christmas?'on':'off',toggleChristmas:this.toggleChristmas,
+      scenarioHint:christmas?'XMAS ON · SWITCH IT OFF TO PICK A MOOD':'↻ TURN TO PICK A MOOD',xmasSwitchVisible:s.season?.christmas?.active===true||christmas,xmasSwitchClass:christmas?'on':'off',toggleChristmas:this.toggleChristmas,
       isChristmas:christmas,notChristmas:!christmas,xmasFrozenClass:christmas?'xmas-frozen':'',xmasControlTabIndex:christmas?-1:0,xmasSnowHidden:!create||!festive,christmasFlakeRef:this.christmasFlakeRef,christmasSnowRef:this.christmasSnowRef,christmasHollyRef:this.christmasHollyRef,
       xmasSealRib:definition?.seal.rib||'',xmasSealBig:definition?.seal.big||'',xmasSealSmall:definition?.seal.small||'',xmasQuote:definition?.tag||'',xmasQuoteFooter:'A FAMILY STATION'+(s.season?.christmas?.active?' · UNTIL 25 DECEMBER':''),stationNameLabel:christmas?'Your station':'Name your station',
       modeRef:this.modeRef,

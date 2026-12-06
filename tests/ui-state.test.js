@@ -403,6 +403,22 @@ test('the wheel always has nine scenarios and the seasonal switch restores the p
   assert.equal(c.selectableScenarios().length, 9);
 });
 
+test('after the season a saved Christmas draft still shows the switch, and the switch leaves Christmas', () => {
+  const { component: c } = christmasView();
+  c.applyScenario(1); c.applyScenario(9);
+  c.state.screen = 'air'; // the cutoff keeps a saved Christmas station on air
+  c.applySnapshot(seasonSnapshot(false));
+  assert.equal(c.isXmas(), true);
+  assert.equal(c.renderVals().xmasSwitchVisible, true, 'the listener is not stuck on Christmas');
+  c.state.screen = 'create';
+  c.renderVals().toggleChristmas();
+  assert.equal(c.state.scen, 1); assert.equal(c.isXmas(), false);
+  assert.equal(c.state.season.christmas.active, false);
+  assert.equal(c.renderVals().xmasSwitchVisible, false);
+  c.renderVals().toggleChristmas();
+  assert.equal(c.state.scen, 1, 'an inactive season cannot switch Christmas on');
+});
+
 test('Christmas accents apply only to Create and the switch is safe before the season arrives', () => {
   const { component: c } = christmasView();
   const ordinary = c.renderVals();
@@ -411,9 +427,11 @@ test('Christmas accents apply only to Create and the switch is safe before the s
   assert.match(c.renderVals().macWindowClass, /xmas-on/);
   c.state.screen = 'air';
   assert.doesNotMatch(c.renderVals().macWindowClass, /xmas-on/);
+  c.toggleChristmas();
   delete c.state.season;
   assert.equal(c.renderVals().xmasSwitchVisible, false);
   assert.doesNotThrow(() => c.toggleChristmas());
+  assert.equal(c.isXmas(), false);
 });
 
 test('Christmas DJ inference uses the saved config and keeps renderVals safe before season arrives', () => {
