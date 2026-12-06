@@ -48,7 +48,7 @@ export function sameChristmasDna(config) {
     && (config.hint === undefined || config.hint === '');
 }
 
-// Owner review of the full bank is part of the recipe audition gate.
+// Titles are picked by song count, so append only: changing one renames a saved song.
 export const CHRISTMAS_TITLES = [
   'Paper Stars',
   'Lanterns in the Snow',

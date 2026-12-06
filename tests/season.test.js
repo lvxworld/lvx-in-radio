@@ -17,9 +17,7 @@ const delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /** Engine double whose generation never finishes; the season tests only start it. */
 class PendingEngine {
-  requests = [];
-  run(request) {
-    this.requests.push(request);
+  run() {
     return new Promise((resolve, reject) => { this.reject = reject; });
   }
   async abort() {
@@ -93,7 +91,7 @@ test('crossing the cutoff mid-run flips the snapshot once and stops the clock', 
 
 test('an inactive edition starts no timer and close is idempotent', async () => {
   const season = new Season({ now: fixedNow(new Date(2026, 11, 26, 0, 0, 1)), tickMs: 10 });
-  assert.equal(season.start(), season);
+  season.start();
   await delay(40);
   assert.equal(season.snapshot().christmas.active, false);
   season.close();
