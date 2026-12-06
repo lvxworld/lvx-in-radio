@@ -11,8 +11,8 @@ const valid = `Coming up is ${title}, with a calm reflective mood and warm piano
 
 test('bundled DJ prompts load the complete catalog and style data from files', async () => {
   const prompts = await loadDjPrompts();
-  assert.deepEqual(prompts.djs.map((dj) => dj.id).sort(), ['aiden', 'dylan', 'ryan', 'serena', 'sohee', 'vivian']);
-  assert.deepEqual(prompts.styles.map((style) => style.id).sort(), ['edm', 'generic', 'pop', 'relax', 'rock']);
+  assert.deepEqual(prompts.djs.map((dj) => dj.id).sort(), ['aiden', 'dylan', 'mrs-claus', 'ryan', 'santa', 'serena', 'sohee', 'vivian']);
+  assert.deepEqual(prompts.styles.map((style) => style.id).sort(), ['christmas', 'edm', 'generic', 'pop', 'relax', 'rock']);
   assert.ok(prompts.system.length > 0);
   assert.ok(prompts.rules.length > 0);
   assert.ok(prompts.fallback.generic.length > 0);

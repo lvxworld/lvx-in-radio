@@ -189,6 +189,10 @@ export class RadioStation extends EventEmitter {
     if (!DJ_IDS.includes(djId) && djId !== null && djId !== 'default') throw new RangeError('Unknown DJ');
     if (role !== 'dj' && role !== 'coHost') throw new RangeError('Unknown DJ role');
     const lux = this.#catalog?.station(id);
+    const record = lux ?? this.#stations.get(id);
+    if (['santa', 'mrs-claus'].includes(djId) && record && !isChristmas(record.config)) {
+      throw new RangeError('This host is only on Christmas stations');
+    }
     if (lux) {
       // LVX choices live in dj-settings.json, never in stations.json.
       if (!this.#dj?.setLuxDj) throw new RangeError('Unknown station');
@@ -198,7 +202,6 @@ export class RadioStation extends EventEmitter {
       this.emit('change');
       return result;
     }
-    const record = this.#stations.get(id);
     if (!record) throw new RangeError('Unknown station');
     await this.#stations.setDj(id, djId, role);
     if (this.#session?.station.id === id) await this.#dj?.cancel('station DJ changed');

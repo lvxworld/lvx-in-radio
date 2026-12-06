@@ -124,7 +124,7 @@ test('1 to 1 on Lux: the first song after tuning already gets its DJ', async (t)
 
 // 3. Defaults vs explicit None, persisted in dj-settings.json only.
 test('the four LVX stations default by style and listener stations default by their strongest genre', async (t) => {
-  assert.deepEqual(STYLE_DEFAULT_DJ, { relax: 'sohee', edm: 'vivian', rock: 'dylan', pop: 'aiden', generic: null });
+  assert.deepEqual(STYLE_DEFAULT_DJ, { relax: 'sohee', edm: 'vivian', rock: 'dylan', pop: 'aiden', generic: null, christmas: 'santa' });
   const f = await rig(t);
   for (const [id, dj] of [['lux-edm', 'vivian'], ['lux-rock', 'dylan'], ['lux-pop', 'aiden'], ['lux-relax', 'sohee']]) {
     assert.deepEqual({ dj: snapStation(f, id).dj, djChosen: snapStation(f, id).djChosen }, { dj, djChosen: false }, id);

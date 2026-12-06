@@ -116,6 +116,7 @@ export function previewState(preview, djId, pendingId) {
 
 /** Selector rows for a station: None first, then DJs that fit its style, then the rest. */
 export function stationDjChoices(djs = [], style = 'generic') {
+  djs = djs.filter(dj => !dj.onlyFor || dj.onlyFor.includes(style));
   // A generic station has no particular fit: nobody is promoted, nobody is labelled.
   const fits = style === 'generic' ? [] : djs.filter((dj) => (dj.bestFor ?? []).includes(style));
   const others = djs.filter((dj) => !fits.includes(dj));

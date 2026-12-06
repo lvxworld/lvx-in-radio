@@ -51,7 +51,7 @@ try {
     const styleId = previewStyleFor(dj, prompts.styles);
     const style = prompts.styles.find((entry) => entry.id === styleId);
     const started = performance.now();
-    const response = await engine.run({ text: PREVIEW_TEXT, options: { speaker: dj.speaker, instruct: style.instruct, language: 'English' } }, { model: 'qwen3tts' });
+    const response = await engine.run({ text: PREVIEW_TEXT, options: { speaker: dj.speaker, instruct: dj.instruct ?? style.instruct, language: 'English' } }, { model: 'qwen3tts' });
     if (!response?.audio) throw new Error(`No audio for ${dj.id}`);
     const wavPath = join(WORK, 'wav', `${dj.id}.wav`);
     const wav = Buffer.from(response.audio, 'base64');

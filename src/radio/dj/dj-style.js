@@ -1,7 +1,9 @@
 import defaults from './prompts/defaults.json' with { type: 'json' };
+import { isChristmas } from '../../ui/assets/christmas.js';
 
 /** The DJ style preset of a station, from the strongest genre of its mix. */
 export function styleFor(config) {
+  if (isChristmas(config)) return 'christmas';
   const lead = Object.entries(config?.mix ?? {}).sort((a, b) => b[1] - a[1])[0]?.[0] ?? '';
   if (/lo-fi|relax|ambient|chill/i.test(lead)) return 'relax';
   if (/edm|techno/i.test(lead)) return 'edm';
@@ -10,7 +12,7 @@ export function styleFor(config) {
   return 'generic';
 }
 
-export const DJ_IDS = ['serena', 'sohee', 'vivian', 'ryan', 'aiden', 'dylan'];
+export const DJ_IDS = ['serena', 'sohee', 'vivian', 'ryan', 'aiden', 'dylan', 'santa', 'mrs-claus'];
 
 /** The DJ a station gets when its listener never chose one (data: prompts/defaults.json); generic gets none. */
 export const STYLE_DEFAULT_DJ = Object.freeze({ ...defaults });

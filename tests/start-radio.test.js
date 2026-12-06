@@ -19,7 +19,7 @@ test('startRadio wraps the shared engine and closes the wrapper without launchin
   assert.equal(wrapped, 1);
   const response = await fetch(`${radio.address}/api/dj/catalog`);
   assert.equal(response.status, 200);
-  assert.equal((await response.json()).djs.length, 6);
+  assert.equal((await response.json()).djs.length, 8);
   await radio.close();
   assert.ok(stopped > 0);
 });

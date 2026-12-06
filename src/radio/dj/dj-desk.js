@@ -9,10 +9,11 @@ import { DjLlm } from './dj-llm.js';
 import { buildDuoRequest, coHostFor, headlineLine, joinTurns, occurrences, parseDuo, validateDuo } from './dj-duo.js';
 import djLlmManifest from '../../engine/dj-llm-manifest.json' with { type: 'json' };
 import { DJ_IDS, luxStationDj, styleFor } from './dj-style.js';
-import { PREVIEW_TEXT, VOICE_VERSION, loadBundledPreviews } from './dj-preview.js';
+import { PREVIEW_TEXT, VOICE_VERSION, loadBundledPreviews, previewPromptHash } from './dj-preview.js';
+import { familySafe } from './family.js';
 
-// v2: two-host breaks made before hosts stopped naming themselves are never replayed.
-const LINE_VERSION = 'dj-duo-v2';
+// v3: family validation and host-specific voices invalidate older breaks.
+const LINE_VERSION = 'dj-duo-v3';
 // A break mentions at most one news story per hour, from the newest bulletin, never the same one twice.
 const NEWS_EVERY_MS = 60 * 60_000;
 const MARGIN_SEC = 30;
@@ -217,7 +218,7 @@ export class DjDesk extends EventEmitter {
   coHost(djId, styleId, choice) {
     const dj = this.#prompts.djs.find((entry) => entry.id === djId);
     if (!dj || choice === null) return { coHost: null, coHostChosen: Boolean(dj) };
-    const chosen = this.#prompts.djs.find((entry) => entry.id === choice && entry.gender !== dj.gender);
+    const chosen = this.#prompts.djs.find((entry) => entry.id === choice && entry.gender !== dj.gender && (!entry.onlyFor || entry.onlyFor.includes(styleId)));
     return chosen ? { coHost: chosen.id, coHostChosen: true } : { coHost: coHostFor(this.#prompts.djs, dj, styleId)?.id ?? null, coHostChosen: false };
   }
 
@@ -469,38 +470,44 @@ export class DjDesk extends EventEmitter {
    * story before the handoff), then a single line (two tries); otherwise a style template.
    */
   async #lineText(raw, style, tier, signal, hosts, story = null) {
+    if (style.family) story = null;
     const title = djTitle(raw.next?.title);
     if (!title) throw new Error('The next song has no title the DJ can say');
     const context = { ...raw, next: { ...raw.next, title } };
+    const safe = text => !style.family || familySafe(text);
     const alone = (text, source, used = tier) => ({ turns: [{ djId: hosts[0].id, text }], source, tier: used });
     if (tier === 1) {
       try {
         if (hosts[1]) {
-          const check = { title, hosts, stationName: context.stationName, genres: Object.keys(context.config?.mix ?? {}) };
+          const check = { title, hosts, stationName: context.stationName, genres: Object.keys(context.config?.mix ?? {}), names: style.names ?? [] };
           for (const retry of [false, true]) {
             const turns = parseDuo(await this.#writerLine(context, style, signal, retry, hosts), hosts);
             if (!validateDuo(turns, check)) continue;
+            if (!safe(turns.map(turn => turn.text).join(' '))) continue;
             const spoken = turns.map((turn) => ({ djId: hosts[turn.host].id, text: turn.text }));
             // The host who does not hand over reads the story, just before the handoff.
             if (story) spoken.splice(-1, 0, { djId: hosts[1 - turns.at(-1).host].id, text: headlineLine(story) });
             return { turns: spoken, source: 'llm', tier, story };
           }
         }
-        for (const retry of [false, true]) {
-          const line = await this.#writerLine(context, style, signal, retry);
-          if (validateDjLine(line, context.next.title)) return alone(line.trim(), 'llm');
+        // A family duo gets one retry, then its reviewed bank; no extra solo writer attempts.
+        if (!hosts[1] || !style.family) {
+          for (const retry of [false, true]) {
+            const line = await this.#writerLine(context, style, signal, retry);
+            if (validateDjLine(line, context.next.title) && safe(line)) return alone(line.trim(), 'llm');
+          }
         }
       } catch (error) { if (signal?.aborted) throw error; console.warn('DJ writer unavailable; using template:', error.message); }
       await this.#llm?.stop();
     }
     const info = { ...metadata(context.next.generation ?? context.config), mood: nextSongMoodWord(context.next.generation) };
-    const candidates = this.#prompts.fallback[style.id] ?? this.#prompts.fallback.generic ?? [];
+    const candidates = this.#prompts.fallback[style.id] ?? (style.family ? [] : this.#prompts.fallback.generic ?? []);
     const offset = candidates.length ? randomInt(candidates.length) : 0;
     for (const template of [...candidates.slice(offset), ...candidates.slice(0, offset)]) {
       const text = renderFallback(template, { ...info, title: context.next.title });
-      if (validateDjLine(text, context.next.title)) return alone(text, 'template', 2);
+      if (validateDjLine(text, context.next.title) && safe(text)) return alone(text, 'template', 2);
     }
-    throw new Error(`No valid ${style.id} or generic DJ fallback template is configured`);
+    throw new Error(`No valid ${style.id}${style.family ? '' : ' or generic'} DJ fallback template is configured`);
   }
 
   async #cached(key) {
@@ -514,10 +521,10 @@ export class DjDesk extends EventEmitter {
   }
 
   /** LVX songs repeat: a cached line is used again at most LUX_LINE_REUSE times, then a new variant is written. */
-  async #luxVariant(context, dj, styleId, coHostId) {
+  async #luxVariant(context, dj, styleId, coHostId, voices) {
     let first = null;
     for (let variant = 0; variant < LUX_LINE_VARIANTS; variant += 1) {
-      const key = createHash('sha256').update(JSON.stringify(['lux', context.next.id, dj.id, coHostId, LINE_VERSION, VOICE_VERSION, styleId, variant])).digest('hex');
+      const key = createHash('sha256').update(JSON.stringify(['lux', context.next.id, dj.id, coHostId, LINE_VERSION, VOICE_VERSION, styleId, voices, variant])).digest('hex');
       const cached = await this.#cached(key);
       if (!cached) return { key, cached: null };
       first ??= { key, cached };
@@ -531,7 +538,7 @@ export class DjDesk extends EventEmitter {
   }
 
   async #speak(text, dj, style) {
-    const response = await this.#engine.run({ text, options: { speaker: dj.speaker, instruct: style.instruct, language: 'English' } }, { model: 'qwen3tts' });
+    const response = await this.#engine.run({ text, options: { speaker: dj.speaker, instruct: dj.instruct ?? style.instruct, language: 'English' } }, { model: 'qwen3tts' });
     if (!response?.audio) throw new Error('Qwen voice engine returned no audio');
     const wav = Buffer.from(response.audio, 'base64');
     const { sampleRate, samples } = readWav(wav);
@@ -565,7 +572,8 @@ export class DjDesk extends EventEmitter {
     const styleId = context.styleId ?? styleFor(context.config), style = this.#prompts.styles.find((entry) => entry.id === styleId) ?? this.#prompts.styles.find((entry) => entry.id === 'generic');
     const coHostId = this.coHost(dj.id, styleId, context.coHostChoice).coHost;
     const hosts = [dj, this.#prompts.djs.find((entry) => entry.id === coHostId) ?? null];
-    let key = context.cacheKey ?? createHash('sha256').update(JSON.stringify([context.next.id, dj.id, coHostId, LINE_VERSION, VOICE_VERSION, styleId])).digest('hex');
+    const voices = hosts.filter(Boolean).map(host => [host.id, host.speaker, host.character, host.instruct ?? style.instruct]);
+    let key = context.cacheKey ?? createHash('sha256').update(JSON.stringify([context.next.id, dj.id, coHostId, LINE_VERSION, VOICE_VERSION, styleId, voices])).digest('hex');
     let wasReleased = false;
     const active = this.#active;
     active.controller = new AbortController();
@@ -575,8 +583,9 @@ export class DjDesk extends EventEmitter {
       const availability = await this.settings();
       if (!availability.voice.ready) throw new Error('The shared News voice is not ready.');
       let cached;
-      if (context.lux && mode === 'slot' && !context.cacheKey) ({ key, cached } = await this.#luxVariant(context, dj, styleId, coHostId));
+      if (context.lux && mode === 'slot' && !context.cacheKey) ({ key, cached } = await this.#luxVariant(context, dj, styleId, coHostId, voices));
       else cached = await this.#cached(key);
+      if (cached && style.family && !familySafe(cached.text)) cached = null;
       let line;
       if (!cached) {
         const tier = mode === 'preview' ? 2 : await this.#tierChoice();
@@ -590,7 +599,7 @@ export class DjDesk extends EventEmitter {
         if (mode !== 'preview') this.#tier = tier;
         if (!line && tier === 1) {
           await this.#writer(await this.#model.snapshot());
-          line = await this.#lineText(context, style, tier, active.controller.signal, hosts, mode === 'slot' ? this.#story() : null);
+          line = await this.#lineText(context, style, tier, active.controller.signal, hosts, mode === 'slot' && !style.family ? this.#story() : null);
           const after = await this.#freeMemory();
           if ((typeof after === 'number' ? after : after?.availableBytes ?? 0) < 10 * 1024 ** 3) await this.#llm.stop();
         } else if (!line) line = await this.#lineText(context, style, 2, undefined, hosts);
@@ -688,7 +697,8 @@ export class DjDesk extends EventEmitter {
       this.#logLine({ djId, style: styleId, mode: 'preview', status: 'ready', source: 'bundled' });
       return { id, status: 'ready' };
     }
-    const key = createHash('sha256').update(JSON.stringify(['preview', djId, styleId, LINE_VERSION, VOICE_VERSION, PREVIEW_TEXT])).digest('hex');
+    const style = this.#prompts.styles.find(entry => entry.id === styleId);
+    const key = createHash('sha256').update(JSON.stringify(['preview', djId, styleId, LINE_VERSION, VOICE_VERSION, PREVIEW_TEXT, previewPromptHash({ dj, style })])).digest('hex');
     if (await this.#cached(key)) {
       this.#preview = { id, audioId: key, status: 'ready', error: null }; this.emit('change');
       this.#logLine({ djId, style: styleId, mode: 'preview', status: 'ready', source: 'cache' });

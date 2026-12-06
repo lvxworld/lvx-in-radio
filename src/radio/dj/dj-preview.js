@@ -16,7 +16,7 @@ export function previewStyleFor(dj, styles = []) {
 
 /** Everything that changes what the audition sounds like. A bundled clip is used only while this matches. */
 export function previewPromptHash({ dj, style, text = PREVIEW_TEXT, voiceVersion = VOICE_VERSION }) {
-  return createHash('sha256').update(JSON.stringify([dj.id, dj.speaker, style.id, style.instruct, text, voiceVersion, 'English'])).digest('hex');
+  return createHash('sha256').update(JSON.stringify([dj.id, dj.speaker, style.id, dj.instruct ?? style.instruct, text, voiceVersion, 'English'])).digest('hex');
 }
 
 /**

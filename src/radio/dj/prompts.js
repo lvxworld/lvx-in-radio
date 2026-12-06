@@ -95,6 +95,7 @@ export function buildDjWriterRequest(prompts, context, { randomInt = defaultRand
   const prompt = [
     `STATION INFO (the main subject): ${JSON.stringify(stationInfo)}`,
     `Station style: ${style.tone}`,
+    ...(style.family ? [`FAMILY RULES (apply to every host and every turn): ${style.familyRules.join('; ')}.`] : []),
     `NEXT SONG (include title exactly once, with this mood word; no other song detail): ${JSON.stringify(nextSong)}`,
     `CREATIVE HINTS (vary the wording, do not copy a formula): ${JSON.stringify(hints)}`,
     `RECENT DJ OPENERS (forbidden starting words, not examples to copy): ${JSON.stringify(recentOpeners.slice(-6).map(opener => opener.trim().split(/\s+/).slice(0, 3).join(' ')))}`,

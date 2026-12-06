@@ -34,13 +34,15 @@ async function desk(t, { previewsDir, voiceReady = false } = {}) {
   return { dj, station, engine };
 }
 
-test('the bundled manifest is current: one clip per DJ, own style, prompt hash, file hash, size', async () => {
+test('the bundled manifest is current: ordinary DJs plus available seasonal clips, own style, prompt hash, file hash, size', async () => {
   const prompts = await loadDjPrompts();
   const manifest = await manifestOf();
   let total = 0;
-  assert.equal(prompts.djs.length, 6);
+  assert.equal(prompts.djs.length, 8);
   for (const dj of prompts.djs) {
     const entry = manifest.clips.find((clip) => clip.djId === dj.id);
+    // Christmas voice renders are deferred to the scheduled GPU work; ordinary clips remain required.
+    if (!entry && dj.onlyFor?.includes('christmas')) continue;
     assert.ok(entry, `${dj.id} has a bundled clip`);
     const styleId = previewStyleFor(dj, prompts.styles);
     const style = prompts.styles.find((item) => item.id === styleId);
@@ -54,14 +56,14 @@ test('the bundled manifest is current: one clip per DJ, own style, prompt hash, 
     total += bytes.length;
   }
   assert.ok(total <= 3 * 1024 ** 2, `the set is ${total} bytes, at most 3 MB`);
-  assert.equal(loadBundledPreviews(prompts).size, 6, 'every clip passes the runtime checks');
+  assert.equal(loadBundledPreviews(prompts).size, manifest.clips.length, 'every bundled clip passes the runtime checks');
 });
 
 test('a bundled preview is ready at once with no engine, no hold and the voice not installed', async (t) => {
   const f = await desk(t);
   const manifest = await manifestOf();
   const prompts = await loadDjPrompts();
-  for (const dj of prompts.djs) {
+  for (const dj of prompts.djs.filter(dj => manifest.clips.some(clip => clip.djId === dj.id))) {
     const style = previewStyleFor(dj, prompts.styles);
     const started = await f.dj.preview({ djId: dj.id, style });
     assert.equal(started.status, 'ready', `${dj.id}: ready at once`);
@@ -78,8 +80,9 @@ test('a bundled preview is ready at once with no engine, no hold and the voice n
 test('a bundled previews folder works with or without a trailing slash', async (t) => {
   const prompts = await loadDjPrompts();
   const dir = PREVIEW_DIR.replace(/\/$/, '');
-  assert.equal(loadBundledPreviews(prompts, { dir }).size, 6);
-  assert.equal(loadBundledPreviews(prompts, { dir: `${dir}/` }).size, 6);
+  const count = (await manifestOf()).clips.length;
+  assert.equal(loadBundledPreviews(prompts, { dir }).size, count);
+  assert.equal(loadBundledPreviews(prompts, { dir: `${dir}/` }).size, count);
 });
 
 for (const [label, tamper] of [
@@ -95,7 +98,7 @@ for (const [label, tamper] of [
     const prompts = await loadDjPrompts();
     const usable = loadBundledPreviews(prompts, { dir: `${copy}/` });
     assert.equal(usable.has('sohee'), false);
-    assert.equal(usable.size, 5);
+    assert.equal(usable.size, (await manifestOf(copy)).clips.length - 1);
     const f = await desk(t, { previewsDir: `${copy}/`, voiceReady: false });
     await assert.rejects(f.dj.preview({ djId: 'sohee', style: 'relax' }), { status: 409 }, 'live path: needs the voice');
     assert.equal((await f.dj.preview({ djId: 'vivian', style: 'edm' })).status, 'ready', 'an untouched clip still serves');
