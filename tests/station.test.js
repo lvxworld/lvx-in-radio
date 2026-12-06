@@ -1660,6 +1660,23 @@ describe('christmas library', () => {
   const instrumental = canonicalChristmas({ seed: 11, instrumental: true });
   const ordinary = { ...christmas, scenario: 'Have fun' };
 
+  test('a stored JSON without a bucket loads from its folder and replay picking does not throw', async () => {
+    const bucket = 'xmas-jazz+pop-steady';
+    const directory = join(root, bucket);
+    await mkdir(directory, { recursive: true });
+    await writeFile(join(directory, 'legacy.json'), JSON.stringify({
+      id: 'legacy', stationId: 'mine', generation: christmas, liked: true,
+    }));
+    await writeFile(join(directory, 'legacy.wav'), Buffer.from('wav'));
+    const loaded = new Library(root);
+    await loaded.load();
+    assert.doesNotThrow(() => loaded.pick('jazz+pop-steady', new Set(), 'mine'));
+    assert.equal(loaded.get('legacy').bucket, bucket);
+    assert.equal(loaded.pick('jazz+pop-steady', new Set(), 'mine'), null);
+    assert.equal(loaded.pick(bucket, new Set(), 'mine').id, 'legacy');
+    assert.equal(loaded.audioPath('legacy'), join(directory, 'legacy.wav'));
+  });
+
   test('Christmas buckets have their own namespace and preserve the instrumental suffix', () => {
     assert.equal(bucketFor(christmas), 'xmas-jazz+pop-steady');
     assert.equal(bucketFor(instrumental), 'xmas-jazz+pop-steady-instrumental');

@@ -55,6 +55,7 @@ export class Library {
         if (!name.endsWith('.json')) continue;
         try {
           const song = JSON.parse(await readFile(join(directory, name), 'utf8'));
+          song.bucket ??= bucket.name;
           this.#songs.set(song.id, song);
         } catch (error) {
           console.error(`Skipping unreadable song ${name}:`, error.message);
@@ -94,7 +95,7 @@ export class Library {
     const christmas = bucket.startsWith(CHRISTMAS_BUCKET_PREFIX);
     for (const song of this.#songs.values()) {
       const own = song.stationId === stationId;
-      if (song.bucket !== bucket && (!own || christmas || song.bucket.startsWith(CHRISTMAS_BUCKET_PREFIX))) continue;
+      if (song.bucket !== bucket && (!own || christmas || song.bucket?.startsWith(CHRISTMAS_BUCKET_PREFIX) === true)) continue;
       if (song.disliked || excludedIds.has(song.id)) continue;
       const bestOwn = best?.stationId === stationId;
       const better =
