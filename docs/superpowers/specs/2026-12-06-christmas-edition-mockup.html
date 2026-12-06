@@ -61,9 +61,6 @@ svg.dial { display:block; width:100%; max-width:360px; margin:6px auto 0; aspect
   box-shadow:0 4px 10px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.1), 0 0 0 2px #121110, 0 0 0 3px rgba(255,255,255,.08); }
 .xmas-btn .cap { font:500 9px/1 'JetBrains Mono', monospace; letter-spacing:.18em; }
 .xmas-btn.on .cap { color:#e0574b; } .xmas-btn.off .cap { color:#6f6a63; }
-.marks { display:flex; align-items:center; gap:36px; margin:26px 0 70px; color:#9a8f7d; font-size:14px; }
-.marks figure { margin:0; text-align:center; } .marks svg { width:170px; height:170px; }
-.marks figcaption { font:500 11px 'JetBrains Mono', monospace; letter-spacing:.14em; color:#cfc4b2; margin-top:6px; }
 .states { max-width:1280px; margin:18px auto 0; display:flex; gap:40px; align-items:flex-end; color:var(--dim); font-size:12.5px; }
 .states .xmas-btn { position:relative; top:0; right:0; transform:scale(1.5); transform-origin:bottom center; margin:0 22px; }
 .panel { border:1px solid #2a231b; border-radius:18px; padding:14px 16px; margin-top:4px; background:#0f0c0aaa; }
@@ -150,12 +147,8 @@ svg.dial { display:block; width:100%; max-width:360px; margin:6px auto 0; aspect
     </div>
   </div>
 </div>
-<div class="marks"><b>Centro della ruota con XMAS acceso, tre proposte:</b>
-  <figure><svg viewBox="0 0 200 200" data-mark="flake"></svg><figcaption>A · Fiocco di neve</figcaption></figure>
-  <figure><svg viewBox="0 0 200 200" data-mark="star"></svg><figcaption>B · Stella con luci</figcaption></figure>
-  <figure><svg viewBox="0 0 200 200" data-mark="holly"></svg><figcaption>C · Agrifoglio argento con luci</figcaption></figure></div>
 <div class="states"><div class="xmas-btn off" data-ornament></div><span>OFF: Create is as today, nine scenarios on the wheel.</span><div class="xmas-btn on" data-ornament></div><span>ON: the Christmas sound is set, the wheel and the DNA rest under the seal, snow falls.</span></div>
-<p class="legend">Testi provvisori, per famiglie. Christmas non è più sulla ruota: è il tasto XMAS (come VOCALS, rosso, scritta bianca) in alto a destra nel box Scenario, ON/OFF. Acceso, al centro della ruota c'è un segno natalizio (proposte A, B, C sotto); sotto il tasto solo XMAS, lo stato si legge dal colore.</p>
+<p class="legend">Testi provvisori, per famiglie. Christmas non è più sulla ruota: è il tasto XMAS (come VOCALS, rosso, scritta bianca) in alto a destra nel box Scenario, ON/OFF. Acceso, al centro della ruota c'è un fiocco di neve a tratti sottili con punte di luce rossa; sotto il tasto solo XMAS, lo stato si legge dal colore.</p>
 
 <svg width="0" height="0" style="position:absolute">
 <defs>
@@ -189,37 +182,18 @@ function ring(svg,cx,cy,{ticks='#3d3329',hot=null,hotN=0}={}){
 }
 const arc=(cx,cy,r,a0,a1)=>`M ${cx+Math.cos(a0)*r} ${cy+Math.sin(a0)*r} A ${r} ${r} 0 0 1 ${cx+Math.cos(a1)*r} ${cy+Math.sin(a1)*r}`;
 
-/* ---------- the three candidates, each on the wheel's centre disc ---------- */
-document.querySelectorAll('[data-mark]').forEach(svg=>{
-  const d=el('radialGradient',{id:'cg-'+svg.dataset.mark},svg);el('stop',{offset:0,'stop-color':'#3a1a14'},d);el('stop',{offset:1,'stop-color':'#140e0b'},d);
-  el('circle',{cx:100,cy:100,r:80,fill:'url(#cg-'+svg.dataset.mark+')',stroke:'#c0473d','stroke-opacity':.75,'stroke-width':1.2},svg);
-  xmasCentre(svg,100,100,svg.dataset.mark);});
-
 /* ---------- the XMAS key ---------- */
 document.querySelectorAll('[data-ornament]').forEach(b=>{b.innerHTML=`<button class="xmas-key" aria-pressed="${b.classList.contains('on')}">XMAS</button><div class="cap">XMAS</div>`});
 
-/* ---------- Christmas marks for the centre of the wheel ---------- */
-function xmasCentre(svg,cx,cy,kind){
+/* ---------- the snowflake in the centre of the wheel while XMAS is on ---------- */
+function xmasFlake(svg,cx,cy){
   const g=el('g',{},svg), P=(a,r)=>[cx+Math.cos(a)*r,cy+Math.sin(a)*r];
-  const glow='drop-shadow(0 0 4px rgba(255,96,80,.9))';
-  const dot=(x,y,r,c)=>el('circle',{cx:x,cy:y,r,fill:c||'#ff6a5c',style:'filter:'+glow},g);
-  const line=(a,b,w)=>el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'#f3ead9','stroke-width':w||1.8,'stroke-linecap':'round'},g);
-  if(kind==='flake'){
-    for(let k=0;k<6;k++){const a=-Math.PI/2+k*Math.PI/3;
-      line(P(a,10),P(a,50),2);
-      for(const [t,l] of [[24,13],[36,9]]){const o=P(a,t);for(const s of [-1,1]){const b=a+s*Math.PI/4;line(o,[o[0]+Math.cos(b)*l,o[1]+Math.sin(b)*l],1.5)}}
-      const tip=P(a,55);dot(tip[0],tip[1],2.6);}
-    const hex=[...Array(6)].map((_,k)=>P(-Math.PI/2+k*Math.PI/3,10).join(',')).join(' ');
-    el('polygon',{points:hex,fill:'none',stroke:'#e0574b','stroke-width':1.6},g);
-  } else if(kind==='star'){
-    const pts=[];for(let k=0;k<16;k++){const a=-Math.PI/2+k*Math.PI/8,r=k%4===0?54:k%2===0?24:7;pts.push(P(a,r).join(','))}
-    const gr=el('radialGradient',{id:'starfill'},svg);el('stop',{offset:0,'stop-color':'#fff6e8'},gr);el('stop',{offset:.45,'stop-color':'#f0b3a6'},gr);el('stop',{offset:1,'stop-color':'#e0362e','stop-opacity':.35},gr);
-    el('polygon',{points:pts.join(' '),fill:'url(#starfill)',stroke:'#f3ead9','stroke-width':1.2,'stroke-linejoin':'round',style:'filter:drop-shadow(0 0 10px rgba(224,54,46,.55))'},g);
-    for(let k=0;k<24;k++){const q=P(k/24*Math.PI*2,66);dot(q[0],q[1],k%3?1:1.8,k%3?'#f3ead9':'#ff6a5c')}
-  } else {
-    el('use',{href:'#holly',x:cx-62,y:cy-46,width:124,height:85},g);
-    for(let k=0;k<24;k++){const q=P(k/24*Math.PI*2,66);dot(q[0],q[1],k%3?1:1.8,k%3?'#f3ead9':'#ff6a5c')}
-  }
+  const line=(a,b,w)=>el('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:'#f3ead9','stroke-width':w,'stroke-linecap':'round'},g);
+  for(let k=0;k<6;k++){const a=-Math.PI/2+k*Math.PI/3;
+    line(P(a,10),P(a,50),2);
+    for(const [t,l] of [[24,13],[36,9]]){const o=P(a,t);for(const s of [-1,1]){const b=a+s*Math.PI/4;line(o,[o[0]+Math.cos(b)*l,o[1]+Math.sin(b)*l],1.5)}}
+    const tip=P(a,55);el('circle',{cx:tip[0],cy:tip[1],r:2.6,fill:'#ff6a5c',style:'filter:drop-shadow(0 0 4px rgba(255,96,80,.9))'},g);}
+  el('polygon',{points:[...Array(6)].map((_,k)=>P(-Math.PI/2+k*Math.PI/3,10).join(',')).join(' '),fill:'none',stroke:'#e0574b','stroke-width':1.6},g);
 }
 
 /* ---------- scenario dial: nine scenarios, resting while XMAS is on ---------- */
@@ -231,8 +205,8 @@ function xmasCentre(svg,cx,cy,kind){
   SC.forEach(([n,c],k)=>{const a=-Math.PI/2+k/9*Math.PI*2,r=146;txt(rest,cx+Math.cos(a)*r,cy+Math.sin(a)*r+4,n,Object.assign({'font-size':10.5,'letter-spacing':'1.6',fill:c},mono))});
   const glow=el('radialGradient',{id:'cglow'},svg);el('stop',{offset:0,'stop-color':'#3a1a14'},glow);el('stop',{offset:1,'stop-color':'#120e0b'},glow);
   el('circle',{cx,cy,r:80,fill:'url(#cglow)',stroke:'#c0473d','stroke-opacity':.75,'stroke-width':1.2},svg);
-  // While XMAS is on the centre disc holds a Christmas mark drawn in fine strokes.
-  xmasCentre(svg,cx,cy,'flake');
+  // While XMAS is on the centre disc holds a snowflake in fine strokes.
+  xmasFlake(svg,cx,cy);
 })();
 
 /* ---------- frozen DNA dial ---------- */
