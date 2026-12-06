@@ -17,8 +17,8 @@ on it is fit for children.
 - A new scenario **Christmas**, appended after the nine existing ones, with a fixed sound
   ("sound DNA") chosen by us: the listener only presses Tune in.
 - A fixed YuE2 style recipe that makes warm, family Christmas songs with today's generation.
-- A Create screen that wears the season: Santa hat on the scenario wheel, a sealed Sound DNA
-  with a Christmas tree behind it, soft snow in the window.
+- A Create screen that wears the season: Santa hat on the scenario wheel, a sealed Sound DNA,
+  soft snow in the window.
 - Santa Claus as DJ, with Mrs. Claus as his co-host, written by the DJ writer like today.
 - The edition ends on its own at local midnight between 25 and 26 December 2026. Later
   versions start with it off, but still understand Christmas stations and Lux codes.
@@ -40,8 +40,7 @@ on it is fit for children.
 - A Christmas station that silently turns into "Have fun" after 26 December.
 - Text on the Christmas station, written by the app or the DJ, that a parent would not want
   a child to hear.
-- A gaudy look: cartoon flatness, "AI slop" art, cheap gold. The owner rejected two trees
-  and a pot before approving the current one.
+- A gaudy look: cartoon flatness, "AI slop" art, cheap gold.
 - The festive animation costing battery while the window is hidden (PR #14 just cut idle
   power; keep that).
 
@@ -63,9 +62,7 @@ on it is fit for children.
    - 2B: Sound DNA and Energy stay in place, frozen and dimmed, under a red "Set for
      Christmas" seal.
    - Delicate snow in the window background while Christmas is selected.
-   - A tall Christmas tree filling the whole Sound DNA column, base on its bottom edge,
-     the seal in front of it: procedural fir (approved version A), a woven wicker basket,
-     four wrapped boxes in true perspective.
+   - No Christmas tree: the owner dropped it (2026-12-06) as not fitting the radio's style.
 
 ## Approaches considered
 
@@ -195,7 +192,7 @@ is derived from the scenario, never from a client-supplied flag.
   normally. Saved Christmas stations, their songs and codes keep working (decision 4).
 - **A Christmas Lux code opened after the cutoff still opens and plays** (owner's choice):
   it creates the Christmas station with the same sound. Create shows it locked with the
-  "Set for Christmas" seal only; no hat, tree or snow, and Christmas is not reachable by
+  "Set for Christmas" seal only; no hat or snow, and Christmas is not reachable by
   turning the wheel.
 
 ### 6. Create screen (approved mockup)
@@ -213,8 +210,7 @@ selected.
   tree, cocoa in hand, everyone singing along." with "A FAMILY STATION · UNTIL 25 DECEMBER"
   (after the cutoff, a saved Christmas station shows only "A FAMILY STATION").
 - **Sound DNA (col 2):** the dial and bars stay in place, dimmed (about 34% opacity) and
-  not interactive. A tall tree fills the column from under the header to the bottom edge.
-  In front of it, the seal: "SET FOR CHRISTMAS / The sound is ready / Warm swing, piano and
+  not interactive. Over them, the seal: "SET FOR CHRISTMAS / The sound is ready / Warm swing, piano and
   bells for the whole family. Just tune in.", slightly rotated, with holly.
 - **Energy and Tune in (col 3):** the energy dial is frozen at "100 BPM · 45%", "Cozy and
   bright". "Your station / Snow Globe", Tune in active.
@@ -223,11 +219,6 @@ selected.
 - **Snow:** a light canvas behind the window content while Christmas is selected in Create
   (about 110 small flakes and a few soft bokeh). Stops when Christmas is not selected,
   when the window is hidden or minimised, and fully under reduced motion.
-- **Tree, basket and boxes:** an asset module (for example
-  `src/ui/assets/christmas-tree.js`), ported from the mockup. It draws the static scene once
-  into a canvas sized to the column at the device pixel ratio (max 2) and redraws only on
-  resize. A second, small layer twinkles the bulbs at about 20 fps, paused while hidden and
-  static under reduced motion. Deterministic seed, so it looks the same on every launch.
 - Disabled controls stay visible and say why (house rule). Keyboard focus never lands on
   a frozen control.
 
@@ -301,7 +292,7 @@ News, LVX stations, model setup and packaging.
 
 - Exact module names and how the shared Christmas definition reaches the UI.
 - The precise bucket prefix and the seasonal tick interval.
-- Porting the mockup's hat, seal, snow and tree into assets while matching the approved look.
+- Porting the mockup's hat, seal and snow into assets while matching the approved look.
 - Wording of the reviewed fallback lines (owner reviews them).
 
 ## Answers from the builder check

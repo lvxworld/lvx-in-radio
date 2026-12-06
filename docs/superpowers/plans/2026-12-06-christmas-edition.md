@@ -9,7 +9,7 @@
 
 **Goal:** Ship v0.2.4 with a self-expiring Christmas edition: a locked "Christmas" scenario with a fixed YuE2 recipe, the approved festive Create screen, and Santa + Mrs. Claus as family-safe DJs. Hand the owner a DMG for a real user test.
 
-**Architecture:** One shared definition (`src/ui/assets/christmas.js`) is imported by the server and by the page, the same way `lvx-code.js` already is. The server owns the lock (normalising every Christmas config), library isolation (`xmas-` buckets) and the edition clock (`src/radio/season.js`, sent on the SSE snapshot). The page reads `season` from the snapshot, locks Create for Christmas and draws the hat, seal, tree and snow, ported from the approved mockup. DJ work stays inside `src/radio/dj/`: a `christmas` style, two new hosts, per-host voice instructions and a family filter.
+**Architecture:** One shared definition (`src/ui/assets/christmas.js`) is imported by the server and by the page, the same way `lvx-code.js` already is. The server owns the lock (normalising every Christmas config), library isolation (`xmas-` buckets) and the edition clock (`src/radio/season.js`, sent on the SSE snapshot). The page reads `season` from the snapshot, locks Create for Christmas and draws the hat, seal and snow, ported from the approved mockup. DJ work stays inside `src/radio/dj/`: a `christmas` style, two new hosts, per-host voice instructions and a family filter.
 
 **Tech Stack:** Node 24 ESM, `node:test`, Electron 45, Canvas 2D/SVG in a dc-runtime page, audio.cpp (YuE2, Qwen3-TTS), llama.cpp (Qwen3.5-4B).
 
@@ -228,21 +228,20 @@
 - [ ] **Step 4: Run** `npm test`. Expected: PASS.
 - [ ] **Step 5: Commit** `feat(christmas): Create logic`.
 
-### Task 9: Christmas visuals (hat, seal, tree, snow)
+### Task 9: Christmas visuals (hat, seal, snow)
 
 **Files:**
-- Create: `src/ui/assets/christmas-tree.js` (port of the mockup's tree, basket and boxes), `src/ui/assets/christmas-decor.js` (hat SVG builder and the snow canvas), `src/ui/assets/christmas.css`
+- Create: `src/ui/assets/christmas-decor.js` (hat SVG builder and the snow canvas), `src/ui/assets/christmas.css`
 - Modify: `src/ui/index.html` (markup hooks in the three Create columns, a `<link>` to the CSS, bindings in `renderVals`)
 
 **Interfaces:**
-- `drawChristmasTree(stage: HTMLElement, { seed = 1225 } = {}) -> { resize(), pause(), resume(), destroy() }`. It renders the static scene once into a canvas at the device pixel ratio (max 2), and twinkles on a second canvas at about 20 fps. Under reduced motion the bulbs are static.
 - `mountSantaHat(svg: SVGElement, { x, y, width, rotate }) -> void`
 - `startSnow(canvas: HTMLCanvasElement) -> { pause(), resume(), destroy() }`: 110 flakes plus 7 bokeh; nothing under reduced motion.
-- All three pause on `document.visibilitychange` hidden and resume when visible.
-- Visibility rules: hat, tree and snow only when `xmasFestive()`. The seal and the frozen columns whenever `isXmas()`. The quote footer reads "A FAMILY STATION · UNTIL 25 DECEMBER" while active, "A FAMILY STATION" after.
+- Both pause on `document.visibilitychange` hidden and resume when visible.
+- Visibility rules: hat and snow only when `xmasFestive()`. The seal and the frozen columns whenever `isXmas()`. The quote footer reads "A FAMILY STATION · UNTIL 25 DECEMBER" while active, "A FAMILY STATION" after.
 
-- [ ] **Step 1: Port** from `docs/superpowers/specs/2026-12-06-christmas-edition-mockup.html`: the hat (`hat(...)`), the seal markup and CSS, `.frozen` (opacity .34), the snow loop and the inline tree script. Keep the same seed, colours and proportions. The approved look is the acceptance bar.
-- [ ] **Step 2: Wire** the hooks so that every section keeps today's position. The tree fills the Sound DNA column from under its header to the bottom edge, and the seal sits in front of it.
+- [ ] **Step 1: Port** from `docs/superpowers/specs/2026-12-06-christmas-edition-mockup.html`: the hat (`hat(...)`), the seal markup and CSS, `.frozen` (opacity .34), and the snow loop. Keep the same colours and proportions. There is no tree (dropped by the owner). The approved look is the acceptance bar.
+- [ ] **Step 2: Wire** the hooks so that every section keeps today's position. The seal sits over the frozen Sound DNA, as in the mockup.
 - [ ] **Step 3: Verify in a browser** with `node scripts/fake-radio.mjs` (stub engine; no real generation for UI checks).
   - Screenshot Create with Christmas at 1280×980 and at 1120×720; compare with the mockup. Nothing is clipped and Tune in and the footer stay visible.
   - Check that the hat clears the labels, needle and hit area, and that keyboard focus skips frozen controls.
@@ -250,7 +249,7 @@
   - Hide the window: no animation frames run (check with the Performance panel or a frame counter).
   - The console stays clean.
 - [ ] **Step 4: Run** `npm test`. Expected: PASS.
-- [ ] **Step 5: Commit** `feat(christmas): hat, seal, tree and snow`.
+- [ ] **Step 5: Commit** `feat(christmas): hat, seal and snow`.
 
 ### Task 10: Santa and Mrs. Claus portraits (owner gate)
 
@@ -270,7 +269,7 @@
 - [ ] **Step 1: Run** `npm test`. Expected: all pass.
 - [ ] **Step 2: Run** `npm run dist`. Expected: `dist/LVX in Radio-0.2.4-arm64.dmg`.
 - [ ] **Step 3: End-to-end on the packaged app** with `npm run fresh`, the real engine and real models:
-  - Create opens on Christmas the first time, with the hat, tree and snow.
+  - Create opens on Christmas the first time, with the hat and snow.
   - Tune in composes a Christmas song, and it plays.
   - With the DJ on, Santa and Mrs. Claus speak between songs.
   - Instrumental only works.
