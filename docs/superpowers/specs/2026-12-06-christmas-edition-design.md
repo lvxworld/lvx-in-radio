@@ -58,7 +58,8 @@ on it is fit for children.
 5. **Santa's lines are written by the DJ writer (option a)**, Qwen3.5-4B as today, with a
    Santa style and family instructions. Mrs. Claus is the second voice of the duo.
 6. **Graphics 1B + 2B**, every section where it is today:
-   - 1B: the scenario wheel wears a velvet Santa hat at its top left.
+   - 1B: the scenario wheel wears a Santa hat at its top left: the owner's black and silver
+     image (2026-12-06), replacing the earlier red vector hat.
    - 2B: Sound DNA and Energy stay in place, frozen and dimmed, under a red "Set for
      Christmas" seal.
    - Delicate snow in the window background while Christmas is selected.
@@ -201,8 +202,9 @@ All sections stay where they are today; only their content changes while Christm
 selected.
 
 - **Scenario wheel (col 1):** red arc, centre "10/10 · XMAS / Christmas / Jazz · Pop ·
-  Classical · 45%", XMAS label on the ring. A velvet Santa hat (fur brim, pompom, holly
-  sprig, soft shadow) sits on the top-left of the wheel only while Christmas is selected,
+  Classical · 45%", XMAS label on the ring. The owner's Santa hat image (black velvet, grey fur
+  brim, cream pompom, silver holly with garnet berries; `src/ui/assets/christmas/santa-hat.png`,
+  512 px, soft drop shadow) sits on the top-left of the wheel only while Christmas is selected,
   clear of labels, needle and hit area. The scenario stays turnable so the listener can
   leave it.
 - **Below the wheel:** With vocals / Instrumental only toggle stays live. "Describe it in
@@ -211,7 +213,10 @@ selected.
   (after the cutoff, a saved Christmas station shows only "A FAMILY STATION").
 - **Sound DNA (col 2):** the dial and bars stay in place, dimmed (about 34% opacity) and
   not interactive. Over them, the seal: "SET FOR CHRISTMAS / The sound is ready / Warm swing, piano and
-  bells for the whole family. Just tune in.", slightly rotated, with holly.
+  bells for the whole family. Just tune in.", slightly rotated, styled after the owner's reference
+  plaque (2026-12-06): brushed gunmetal plate, silver bezel, a thin garnet inner line, ivory text
+  in today's weights (lighter than the reference), and a three-leaf silver holly with garnet
+  berries on its top-right corner.
 - **Energy and Tune in (col 3):** the energy dial is frozen at "100 BPM · 45%", "Cozy and
   bright". "Your station / Snow Globe", Tune in active.
 - **Tune in skips the three tuning questions** (`index.html:1236`) and goes straight to the
@@ -248,8 +253,8 @@ selected.
   stations.
 - **Cache.** Bump `LINE_VERSION` and include the persona and instruct in the key
   (`dj-desk.js:568`), so ordinary Ryan audio never plays as Santa.
-- Portraits: Santa and Mrs. Claus are drawn in vector in the hat's style (velvet, fur,
-  warm light) and shown to the owner in a mockup before they go into the app (owner's
+- Portraits: Santa and Mrs. Claus are drawn in vector in the hat's style (black velvet,
+  silver fur and holly, garnet accents, warm light) and shown to the owner in a mockup before they go into the app (owner's
   choice).
 - UI: style inference at
   `index.html:919` consumes the server's style; previews (`dj-preview.js`) speak as Santa.

@@ -231,16 +231,17 @@
 ### Task 9: Christmas visuals (hat, seal, snow)
 
 **Files:**
-- Create: `src/ui/assets/christmas-decor.js` (hat SVG builder and the snow canvas), `src/ui/assets/christmas.css`
+- Create: `src/ui/assets/christmas-decor.js` (places the hat image and runs the snow canvas), `src/ui/assets/christmas.css`
+- Use (already committed): `src/ui/assets/christmas/santa-hat.png`, the owner's hat, 512 px with alpha
 - Modify: `src/ui/index.html` (markup hooks in the three Create columns, a `<link>` to the CSS, bindings in `renderVals`)
 
 **Interfaces:**
-- `mountSantaHat(svg: SVGElement, { x, y, width, rotate }) -> void`
+- `mountSantaHat(svg: SVGElement, { x, y, width, rotate }) -> void`: one SVG `<image>` of `santa-hat.png` centred on (x, y), with a CSS drop shadow. In the mockup: `hat(svg, cx-70, cy-108, 140, -2)` in the 360-unit wheel
 - `startSnow(canvas: HTMLCanvasElement) -> { pause(), resume(), destroy() }`: 110 flakes plus 7 bokeh; nothing under reduced motion.
 - Both pause on `document.visibilitychange` hidden and resume when visible.
 - Visibility rules: hat and snow only when `xmasFestive()`. The seal and the frozen columns whenever `isXmas()`. The quote footer reads "A FAMILY STATION · UNTIL 25 DECEMBER" while active, "A FAMILY STATION" after.
 
-- [ ] **Step 1: Port** from `docs/superpowers/specs/2026-12-06-christmas-edition-mockup.html`: the hat (`hat(...)`), the seal markup and CSS, `.frozen` (opacity .34), and the snow loop. Keep the same colours and proportions. There is no tree (dropped by the owner). The approved look is the acceptance bar.
+- [ ] **Step 1: Port** from `docs/superpowers/specs/2026-12-06-christmas-edition-mockup.html`: the hat placement (`hat(...)`), the seal markup and CSS (gunmetal plaque, silver bezel, garnet line, silver holly symbol), `.frozen` (opacity .34), and the snow loop. Keep the same colours and proportions. There is no tree (dropped by the owner). The approved look is the acceptance bar.
 - [ ] **Step 2: Wire** the hooks so that every section keeps today's position. The seal sits over the frozen Sound DNA, as in the mockup.
 - [ ] **Step 3: Verify in a browser** with `node scripts/fake-radio.mjs` (stub engine; no real generation for UI checks).
   - Screenshot Create with Christmas at 1280×980 and at 1120×720; compare with the mockup. Nothing is clipped and Tune in and the footer stay visible.
@@ -254,9 +255,9 @@
 ### Task 10: Santa and Mrs. Claus portraits (owner gate)
 
 **Files:**
-- Create: `scripts/christmas-portraits.mjs` (draws both portraits as vector art in headless Chrome and writes PNGs), `src/ui/assets/dj/avatars/santa.png`, `src/ui/assets/dj/avatars/mrs-claus.png` (256×256, like the others)
+- Create: `src/ui/assets/dj/avatars/santa.png`, `src/ui/assets/dj/avatars/mrs-claus.png` (256×256, like the others)
 
-- [ ] **Step 1: Draw** both portraits in the hat's style (velvet, fur, warm light, the same palette), as SVG in the script.
+- [ ] **Step 1: Draw** both portraits in the hat's style (black velvet, silver fur and holly, garnet accents, warm light), as SVG in a scratch file outside the repo; only the PNGs are committed (no generator script stays in the tree).
 - [ ] **Step 2: Render** to 256×256 PNGs. Show them to the owner in the companion browser next to the existing avatars.
 - [ ] **Step 3: Owner approves** (iterate if not).
 - [ ] **Step 4: Commit** `feat(christmas): DJ portraits`.
