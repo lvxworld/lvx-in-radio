@@ -46,14 +46,15 @@ svg.dial { display:block; width:100%; max-width:360px; margin:6px auto 0; aspect
 .quote { margin-top:12px; border:1px solid #2a231b; border-radius:18px; padding:14px 16px; font-size:14px; color:#d8ccb7; line-height:1.55; min-height:150px; background:#14100dcc; }
 .quote em { display:block; font-style:normal; margin-top:10px; font:500 9.5px 'JetBrains Mono', monospace; letter-spacing:.18em; color:#8a6f5a; }
 .frozen { opacity:.34; filter:saturate(.55) blur(.2px); pointer-events:none; }
-/* the XMAS switch: the VOCALS power button in red, with XMAS written in it */
-.xmas-btn { position:absolute; top:30px; right:26px; display:flex; flex-direction:column; align-items:center; gap:7px; z-index:4; }
-.xmas-key { width:46px; height:46px; border-radius:50%; border:none; cursor:pointer; display:grid; place-items:center; font:700 9.5px 'JetBrains Mono', monospace; letter-spacing:.06em; transition:all .25s; }
-.xmas-btn.on .xmas-key { background:radial-gradient(circle at 50% 40%, #ffd9d2, #e0362e 60%); color:#fff; text-shadow:0 1px 1px #7a0f0c;
+/* the XMAS switch: the same power key as VOCALS, red, XMAS written in white.
+   The light sits at the top edge so the word stays readable when it is on. */
+.xmas-btn { position:absolute; top:34px; right:34px; display:flex; flex-direction:column; align-items:center; gap:8px; z-index:4; }
+.xmas-key { width:40px; height:40px; border-radius:50%; border:none; cursor:pointer; display:grid; place-items:center; font:700 8.5px 'JetBrains Mono', monospace; letter-spacing:.08em; transition:all .25s; }
+.xmas-btn.on .xmas-key { background:radial-gradient(circle at 50% 4%, #ff9d8f 0, #e0362e 46%, #b51f1a 100%); color:#fff;
   box-shadow:inset 0 2px 5px rgba(0,0,0,.4), 0 0 0 2px #121110, 0 0 0 3px #e0362e, 0 0 16px rgba(224,54,46,.6); }
 .xmas-btn.off .xmas-key { background:linear-gradient(180deg,#2c2926,#181614); color:#8a847b;
   box-shadow:0 4px 10px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.1), 0 0 0 2px #121110, 0 0 0 3px rgba(255,255,255,.08); }
-.xmas-btn .cap { font:500 9px/1 'JetBrains Mono', monospace; letter-spacing:.18em; white-space:nowrap; }
+.xmas-btn .cap { font:500 9px/1 'JetBrains Mono', monospace; letter-spacing:.18em; }
 .xmas-btn.on .cap { color:#e0574b; } .xmas-btn.off .cap { color:#6f6a63; }
 .states { max-width:1280px; margin:18px auto 0; display:flex; gap:40px; align-items:flex-end; color:var(--dim); font-size:12.5px; }
 .states .xmas-btn { position:relative; top:0; right:0; transform:scale(1.5); transform-origin:bottom center; margin:0 22px; }
@@ -142,7 +143,7 @@ svg.dial { display:block; width:100%; max-width:360px; margin:6px auto 0; aspect
   </div>
 </div>
 <div class="states"><div class="xmas-btn off" data-ornament></div><span>OFF: Create is as today, nine scenarios on the wheel.</span><div class="xmas-btn on" data-ornament></div><span>ON: the Christmas sound is set, the wheel and the DNA rest under the seal, snow falls.</span></div>
-<p class="legend">Testi provvisori, per famiglie. Christmas non è più sulla ruota: è il tasto XMAS (come VOCALS, rosso, scritta bianca) in alto a destra nel box Scenario, ON/OFF. Acceso, il cappello compare centrato sul disco della ruota.</p>
+<p class="legend">Testi provvisori, per famiglie. Christmas non è più sulla ruota: è il tasto XMAS (come VOCALS, rosso, scritta bianca) in alto a destra nel box Scenario, ON/OFF. Acceso, al centro della ruota c'è solo XMAS con il cappello dritto sopra; sotto il tasto solo XMAS, lo stato si legge dal colore.</p>
 
 <svg width="0" height="0" style="position:absolute">
 <defs>
@@ -177,7 +178,7 @@ function ring(svg,cx,cy,{ticks='#3d3329',hot=null,hotN=0}={}){
 const arc=(cx,cy,r,a0,a1)=>`M ${cx+Math.cos(a0)*r} ${cy+Math.sin(a0)*r} A ${r} ${r} 0 0 1 ${cx+Math.cos(a1)*r} ${cy+Math.sin(a1)*r}`;
 
 /* ---------- the XMAS key ---------- */
-document.querySelectorAll('[data-ornament]').forEach(b=>{b.innerHTML=`<button class="xmas-key" aria-pressed="${b.classList.contains('on')}">XMAS</button><div class="cap">XMAS · ${b.classList.contains('on')?'ON':'OFF'}</div>`});
+document.querySelectorAll('[data-ornament]').forEach(b=>{b.innerHTML=`<button class="xmas-key" aria-pressed="${b.classList.contains('on')}">XMAS</button><div class="cap">XMAS</div>`});
 
 /* ---------- scenario dial: nine scenarios, resting while XMAS is on ---------- */
 (function(){
@@ -188,11 +189,9 @@ document.querySelectorAll('[data-ornament]').forEach(b=>{b.innerHTML=`<button cl
   SC.forEach(([n,c],k)=>{const a=-Math.PI/2+k/9*Math.PI*2,r=146;txt(rest,cx+Math.cos(a)*r,cy+Math.sin(a)*r+4,n,Object.assign({'font-size':10.5,'letter-spacing':'1.6',fill:c},mono))});
   const glow=el('radialGradient',{id:'cglow'},svg);el('stop',{offset:0,'stop-color':'#3a1a14'},glow);el('stop',{offset:1,'stop-color':'#120e0b'},glow);
   el('circle',{cx,cy,r:80,fill:'url(#cglow)',stroke:'#c0473d','stroke-opacity':.75,'stroke-width':1.2},svg);
-  txt(svg,cx,cy+8,'Christmas',Object.assign({'font-size':30,'font-weight':600,fill:'#fff6e8'},grot));
-  txt(svg,cx,cy+32,'Pop · R&B ·',Object.assign({'font-size':13.5,fill:'#a89b86'},grot));
-  txt(svg,cx,cy+50,'Jazz · 60%',Object.assign({'font-size':13.5,fill:'#a89b86'},grot));
+  txt(svg,cx,cy+22,'XMAS',Object.assign({'font-size':34,'font-weight':600,'letter-spacing':'4',fill:'#fff6e8'},grot));
   // The hat sits centred on the top of the centre disc while XMAS is on.
-  const w=92;el('image',{href:'../../../src/ui/assets/christmas/santa-hat.png',x:cx-w/2,y:cy-58-w*.66,width:w,height:w,style:'filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))'},svg);
+  const w=96,by=cy-46;el('image',{href:'../../../src/ui/assets/christmas/santa-hat.png',x:cx-w/2,y:by-w*.66,width:w,height:w,transform:`rotate(22 ${cx} ${by})`,style:'filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))'},svg);
 })();
 
 /* ---------- frozen DNA dial ---------- */
