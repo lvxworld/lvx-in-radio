@@ -22,6 +22,15 @@ let radio = null;
 let window = null;
 let menuBar = null;
 let quitting = false;
+let windowVisible = true;
+let panelVisible = false;
+let playbackActive = false;
+
+function syncBackgroundThrottling() {
+  if (!window || window.isDestroyed()) return;
+  // Allow Chromium's full background throttling when both windows are hidden and playback is stopped.
+  window.webContents.setBackgroundThrottling(!windowVisible && !panelVisible && !playbackActive);
+}
 
 /** Where the engine and bundled songs are, in the built app and when run from source. */
 function radioConfig() {
@@ -47,7 +56,18 @@ function openWindow(address) {
     if (window && event.sender === window.webContents) menuBar?.showCompact();
   });
   ipcMain.on('radio:playback-state', (event, state) => {
-    if (window && event.sender === window.webContents && state && typeof state === 'object') menuBar?.update(state);
+    if (window && event.sender === window.webContents && state && typeof state === 'object') {
+      playbackActive = state.playing === true;
+      syncBackgroundThrottling();
+      menuBar?.update(state);
+    }
+  });
+  ipcMain.on('radio:window-visible-sync', (event) => {
+    if (window && event.sender === window.webContents) {
+      windowVisible = window.isVisible() && !window.isMinimized();
+      syncBackgroundThrottling();
+      window.webContents.send('radio:window-visible', windowVisible);
+    }
   });
   ipcMain.on('radio:visuals', (event, visuals) => {
     if (window && event.sender === window.webContents) menuBar?.updateVisuals(visuals);
@@ -126,6 +146,16 @@ function openWindow(address) {
   window.webContents.on('will-navigate', (event, url) => {
     if (new URL(url).origin !== address) event.preventDefault();
   });
+  const publishVisibility = () => {
+    if (!window || window.isDestroyed()) return;
+    windowVisible = window.isVisible() && !window.isMinimized();
+    syncBackgroundThrottling();
+    window.webContents.send('radio:window-visible', windowVisible);
+  };
+  window.on('show', publishVisibility);
+  window.on('hide', publishVisibility);
+  window.on('restore', publishVisibility);
+  window.webContents.on('did-finish-load', publishVisibility);
   window.loadURL(`${address}/?shell=app`);
   window.on('minimize', (event) => { event.preventDefault(); window.hide(); });
   window.on('close', (event) => {
@@ -164,7 +194,12 @@ if (!app.requestSingleInstanceLock()) {
     try {
       radio = await startRadio(radioConfig());
       openWindow(radio.address);
-      menuBar = createMenuBar({ root: ROOT, getWindow: () => window, quit: () => app.quit() });
+      menuBar = createMenuBar({
+        root: ROOT,
+        getWindow: () => window,
+        quit: () => app.quit(),
+        onPanelVisible: (visible) => { panelVisible = visible === true; syncBackgroundThrottling(); },
+      });
       app.on('activate', () => menuBar?.show());
     } catch (error) {
       dialog.showErrorBox('LVX in Radio could not start', error.message);

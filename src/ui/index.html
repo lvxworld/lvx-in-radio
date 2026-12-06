@@ -793,20 +793,22 @@ class Component extends DCLogic {
   state = {engineReady:false,setupRequired:true,flavors:[],hint:undefined,stations:{},feedbackEvents:[],queueWaiting:false,volume:75,generationMode:0,macHidden:false,macMenuOpen:false,macWide:false,screen:'create',prompt:this.SCEN[0].tag,sel:{'Pop':50,'Rock':50},dnaSlots:['Pop','Rock',null,null,null],energy:75,scen:0,curS:0,custom:false,showWords:true,instrumental:false,dark:30,voice:true,bpmShift:0,playing:false,hasPlayed:false,freq:92.6,stationK:6,trackNo:1,elapsed:0,liked:{},sintonia:58,toast:null,tuneStep:0,dragging:false,discovered:[6],streak:4,minutes:734,today:18,prevScreen:'create',now:new Date(),curG:0};
   phoneRef=React.createRef();dialRef=React.createRef();fxRef=React.createRef();tuneNumRef=React.createRef();islandRef=React.createRef();playRef=React.createRef();freqRef=React.createRef();
   auraRef=React.createRef();dustRef=React.createRef();shareDustRef=React.createRef();gameRef=React.createRef();tunePercentRef=React.createRef();tuneShown=0;
-  dialRot=0;parts=[];levels=new Float32Array(60);badgesSeen={};
+  dialRot=0;parts=[];levels=new Float32Array(60);badgesSeen={};windowVisible=true;nativeVisible=true;mounted=false;fxDirty=false;
 
   componentDidMount(){
+    this.mounted=true;
     this.songDeleteDialog=new window.LvxSongDelete.SongDeleteDialog({remove:id=>window.LvxRadio.deleteSong(id),onDeleted:this.songDeleted});
-    this.liveSettings=new window.LvxLiveSettings({onChange:value=>this.setState({liveRadio:value,...(!this.state.liveRadio&&value.choiceMade?{setupOpen:false,setupRequired:false}:{})}),onModel:()=>this.syncSetup(),onListen:()=>this.listenWithoutModel(),getModel:()=>this.setupVals(),onDjPreview:preview=>this.playDjPreview(preview),onDjNotice:text=>this.toastMsg(text),onDjPending:id=>this.setState({djPendingId:id}),onDjChange:(dj,catalog)=>{this.djCatalog=catalog;this.setState({djCatalog:catalog})}});
-    this.unsubscribe=window.LvxRadio.subscribe(this.applySnapshot);this.syncEngine();this.syncSetup();this.setupTimer=setInterval(()=>this.syncSetup(),1000);
+    this.liveSettings=new window.LvxLiveSettings({onChange:value=>this.setState({liveRadio:value,...(!this.state.liveRadio&&value.choiceMade?{setupOpen:false,setupRequired:false}:{})}),onModel:()=>{this.syncSetup();this.syncSetupTimer()},onModelStateChange:()=>this.syncSetupTimer(),onListen:()=>this.listenWithoutModel(),getModel:()=>this.setupVals(),onDjPreview:preview=>this.playDjPreview(preview),onDjNotice:text=>this.toastMsg(text),onDjPending:id=>this.setState({djPendingId:id}),onDjChange:(dj,catalog)=>{this.djCatalog=catalog;this.setState({djCatalog:catalog})}});
+    this.unsubscribe=window.LvxRadio.subscribe(this.applySnapshot);this.syncEngine();this.syncSetup();this.syncSetupTimer();
     this.dust=Array.from({length:45},()=>({x:Math.random()*1120,y:Math.random()*730,v:.08+Math.random()*.25,r:Math.random()*1.3+.3,p:Math.random()*6}));
-    const loop=(t)=>{this.raf=requestAnimationFrame(loop);try{this.frame(t)}catch(e){if(!this.frameFailed){this.frameFailed=true;console.error(e)}}};
-    this.raf=requestAnimationFrame(loop);
-    this.clockI=setInterval(()=>this.tick(),1000);this.djTimer=setInterval(()=>this.djTick(),250);this.newsVoiceTimer=setInterval(()=>this.syncNewsVoice(),2000);this.offTray=window.LvxDesktop?.onTogglePlay(()=>this.macTrayPlay());this.offGeneration=window.LvxDesktop?.onToggleGeneration?.(()=>this.toggleGeneration());this.offGenerationHover=window.LvxDesktop?.onGenerationHover?.(active=>this.miniGenerationHover(active));this.offMiniVisuals=window.LvxDesktop?.onVisualsActive?.(active=>{this.miniVisualsActive=active;if(!active)this.miniGenerationHover(false)});window.addEventListener('message',this.onMiniMessage);
+    this.onVisibility=()=>this.setWindowVisible(this.nativeVisible!==false);document.addEventListener('visibilitychange',this.onVisibility);
+    this.offWindowVisible=window.LvxDesktop?.onWindowVisible?.(visible=>{this.nativeVisible=visible;this.setWindowVisible(visible)});
+    this.offTray=window.LvxDesktop?.onTogglePlay(()=>this.macTrayPlay());this.offGeneration=window.LvxDesktop?.onToggleGeneration?.(()=>this.toggleGeneration());this.offGenerationHover=window.LvxDesktop?.onGenerationHover?.(active=>this.miniGenerationHover(active));this.offMiniVisuals=window.LvxDesktop?.onVisualsActive?.(active=>{this.miniVisualsActive=active;if(!active)this.miniGenerationHover(false);this.syncLoop();this.syncClock();this.syncGpu()});window.addEventListener('message',this.onMiniMessage);
+    this.syncLoop();this.syncClock();this.syncNewsVoiceTimer();this.scheduleDjTick();
     this.macKeys=(e)=>{if(e.defaultPrevented||document.querySelector('dialog[open]')||['INPUT','TEXTAREA','SELECT','BUTTON'].includes(e.target.tagName))return;if(e.code==='Space'&&!e.altKey&&!e.metaKey){e.preventDefault();this.macTrayPlay()}if(e.key==='Escape')this.setState({macMenuOpen:false,shareOpen:false})};window.addEventListener('keydown',this.macKeys);this.newsKeys=e=>{if(e.key==='Escape'&&this.state.newsMenu)this.setState({newsMenu:false})};window.addEventListener('keydown',this.newsKeys);
   }
-  componentDidUpdate(){this.liveSettings?.updateModel(this.setupVals())}
-  componentWillUnmount(){this.songDeleteDialog?.destroy();clearTimeout(this.shareT1);clearTimeout(this.shareT2);this.liveSettings?.destroy();this.offTray?.();this.offGeneration?.();this.offGenerationHover?.();this.offMiniVisuals?.();window.removeEventListener('message',this.onMiniMessage);window.removeEventListener('keydown',this.newsKeys);clearInterval(this.newsVoiceTimer);clearInterval(this.setupTimer);window.removeEventListener('keydown',this.macKeys);cancelAnimationFrame(this.raf);clearInterval(this.clockI);clearInterval(this.gpuTimer);this.unsubscribe?.();this.stopStaticBursts();clearTimeout(this.lockT);this.game?.destroy();this.dustCode?.destroy();this.aura?.destroy();if(this.ctx)this.ctx.close();}
+  componentDidUpdate(){this.liveSettings?.updateModel(this.setupVals());this.syncTray();this.syncClock();this.syncLoop();this.syncGpu();this.syncSetupTimer();this.syncNewsVoiceTimer();this.scheduleDjTick()}
+  componentWillUnmount(){this.mounted=false;this.songDeleteDialog?.destroy();clearTimeout(this.shareT1);clearTimeout(this.shareT2);this.liveSettings?.destroy();this.offWindowVisible?.();document.removeEventListener('visibilitychange',this.onVisibility);this.offTray?.();this.offGeneration?.();this.offGenerationHover?.();this.offMiniVisuals?.();window.removeEventListener('message',this.onMiniMessage);window.removeEventListener('keydown',this.newsKeys);clearInterval(this.newsVoiceTimer);clearInterval(this.setupTimer);clearTimeout(this.djTimer);clearInterval(this.miniTimer);clearTimeout(this.audioSuspendT);clearTimeout(this.staticStopT);window.removeEventListener('keydown',this.macKeys);cancelAnimationFrame(this.raf);clearInterval(this.clockI);clearInterval(this.gpuTimer);this.unsubscribe?.();this.stopStaticBursts();clearTimeout(this.lockT);this.game?.destroy();this.dustCode?.destroy();this.aura?.destroy();if(this.ctx)this.ctx.close();}
   save(){}
 
   gc(n){const g=this.GENRES.find(x=>x.n===n);return g?g.c:'#f2a33a'}
@@ -828,19 +830,21 @@ class Component extends DCLogic {
     this.fdata=new Uint8Array(this.analyser.frequencyBinCount);
     this.master.connect(this.analyser);this.analyser.connect(c.destination);
     const nb=this.noise=c.createBuffer(1,c.sampleRate*2,c.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
-    const ss=c.createBufferSource();ss.buffer=nb;ss.loop=true;const sf=c.createBiquadFilter();sf.type='bandpass';sf.frequency.value=1600;sf.Q.value=.4;this.staticG=c.createGain();this.staticG.gain.value=0;ss.connect(sf);sf.connect(this.staticG);this.staticG.connect(this.analyser);ss.start();
-    this.player=new Audio();this.player.preload='metadata';this.player.addEventListener('ended',this.onTrackEnded);this.player.addEventListener('error',this.onPlaybackError);
-    this.dj=window.LvxDjTalkOver?new window.LvxDjTalkOver({ctx:c,destination:this.master}):null;if(this.dj)this.dj.onProblem=()=>this.toastMsg('The DJ sample could not be played. Try again.');
+    const sf=this.staticFilter=c.createBiquadFilter();sf.type='bandpass';sf.frequency.value=1600;sf.Q.value=.4;this.staticG=c.createGain();this.staticG.gain.value=0;sf.connect(this.staticG);this.staticG.connect(this.analyser);this.staticSrc=null;
+    this.player=new Audio();this.player.preload='metadata';this.player.addEventListener('ended',this.onTrackEnded);this.player.addEventListener('error',this.onPlaybackError);this.player.addEventListener('loadedmetadata',()=>this.djTick());
+    this.dj=window.LvxDjTalkOver?new window.LvxDjTalkOver({ctx:c,destination:this.master}):null;if(this.dj){this.dj.onProblem=()=>this.toastMsg('The DJ sample could not be played. Try again.');this.dj.onIdle=()=>this.syncAudioPower()}
     c.createMediaElementSource(this.player).connect(this.dj?this.dj.musicIn:this.master);
   }
   vol(){return (this.props.sound??true)?this.state.volume/100:0}
-  setStatic(v,tc){if(!this.ctx)return;this.staticG.gain.setTargetAtTime((this.props.sound??true)?v:0,this.ctx.currentTime,tc||.05)}
-  startMusic(){if(this.state.newsPlaying)this.endNews({resume:false});this.initAudio();if(!this.ctx)return;this.ctx.resume();this.dj?.resume({position:this.player.currentTime});this.master.gain.cancelScheduledValues(this.ctx.currentTime);this.master.gain.setTargetAtTime(this.vol(),this.ctx.currentTime,.05);const key=this.loadedKey;this.player.play().catch(error=>{if(this.loadedKey!==key)return;if(error.name==='NotAllowedError')this.waitForGesture();else if(error.name!=='AbortError')this.onPlaybackError()});clearTimeout(this.autoplayT);this.autoplayT=setTimeout(()=>{if(this.state.playing&&this.ctx.state!=='running')this.waitForGesture()},AUTOPLAY_CHECK_MS)}
+  wakeAudio(){clearTimeout(this.audioSuspendT);this.audioSuspendT=null;if(this.ctx?.state==='suspended')this.ctx.resume().catch(()=>{})}
+  syncAudioPower(delayMs=250){clearTimeout(this.audioSuspendT);this.audioSuspendT=null;if(!this.ctx||this.ctx.state!=='running')return;if(this.state.playing||this.state.newsPlaying||this.dj?.previewing||this.staticSrc)return;this.audioSuspendT=setTimeout(()=>{this.audioSuspendT=null;if(this.ctx?.state==='running'&&!this.state.playing&&!this.state.newsPlaying&&!this.dj?.previewing&&!this.staticSrc)this.ctx.suspend().catch(()=>{})},delayMs)}
+  setStatic(v,tc){if(!this.ctx)return;clearTimeout(this.staticStopT);this.staticStopT=null;const level=(this.props.sound??true)?v:0;if(level>0){this.wakeAudio();if(!this.staticSrc){const ss=this.ctx.createBufferSource();ss.buffer=this.noise;ss.loop=true;ss.connect(this.staticFilter);ss.start();this.staticSrc=ss}this.staticG.gain.setTargetAtTime(level,this.ctx.currentTime,tc||.05)}else{this.staticG.gain.setTargetAtTime(0,this.ctx.currentTime,tc||.05);if(this.staticSrc){const wait=Math.max(120,Math.round((tc||.05)*6000));this.staticStopT=setTimeout(()=>{this.staticStopT=null;if(this.staticSrc){try{this.staticSrc.stop();this.staticSrc.disconnect()}catch(_){}this.staticSrc=null}this.syncAudioPower()},wait)}}}
+  startMusic(){if(this.state.newsPlaying)this.endNews({resume:false});this.initAudio();if(!this.ctx)return;this.wakeAudio();this.dj?.resume({position:this.player.currentTime});this.master.gain.cancelScheduledValues(this.ctx.currentTime);this.master.gain.setTargetAtTime(this.vol(),this.ctx.currentTime,.05);const key=this.loadedKey;this.player.play().catch(error=>{if(this.loadedKey!==key)return;if(error.name==='NotAllowedError')this.waitForGesture();else if(error.name!=='AbortError')this.onPlaybackError()});this.djTick();clearTimeout(this.autoplayT);this.autoplayT=setTimeout(()=>{if(this.state.playing&&this.ctx.state!=='running')this.waitForGesture()},AUTOPLAY_CHECK_MS)}
   // A browser may refuse sound until the first click. The desktop app never does.
   waitForGesture(){if(this.gestureHandler)return;this.stopMusic();this.setState({playing:false,needsGesture:true},()=>this.reportPlayback());
     this.gestureHandler=(event)=>{window.removeEventListener('pointerdown',this.gestureHandler,true);this.gestureHandler=null;this.setState({needsGesture:false});if(!event.target.closest?.('.transport-play'))this.togglePlay()};
     window.addEventListener('pointerdown',this.gestureHandler,true)}
-  stopMusic(){this.dj?.pause();if(!this.ctx)return;this.master.gain.cancelScheduledValues(this.ctx.currentTime);this.master.gain.setTargetAtTime(0,this.ctx.currentTime,.02);this.player.pause()}
+  stopMusic(){this.dj?.pause();this.scheduleDjTick();if(!this.ctx)return;this.master.gain.cancelScheduledValues(this.ctx.currentTime);this.master.gain.setTargetAtTime(0,this.ctx.currentTime,.02);this.player.pause();this.syncAudioPower(250)}
   loadTrack(song){this.initAudio();const key=song.id+':'+(song.mediaKey||'local');if(!this.player||this.loadedKey===key)return;this.dj?.cancel('song-change');this.djArmedKey=null;this.loadedId=song.id;this.loadedKey=key;this.player.src=window.LvxRadio.audioUrl(song.id,song.mediaKey)}
   currentDuration(){return this.currentSong()?.durationSec||(Number.isFinite(this.player?.duration)?this.player.duration:0)}
   onTrackEnded=()=>{this.revealSignal();const station=this.stationSession();if(station?.unavailable){const next=(this.state.savedStations||[]).find(entry=>entry.songCount>0);if(next)this.resumeStation(next);else{this.stopMusic();this.setState({playing:false})}return}const index=station?.tracks.findIndex(song=>song.id===station.currentId),following=station?.tracks[index+1];
@@ -858,32 +862,35 @@ class Component extends DCLogic {
   startNews=()=>{const bulletin=this.state.news?.latest;if(!bulletin||this.state.newsPlaying)return;this.dj?.cancel('news');const id=bulletin.id,wasPlaying=this.state.playing;this.newsHandled=id;
     window.LvxRadio.post('/api/news/ack',{id}).catch(error=>console.error(error));
     if(wasPlaying)this.togglePlay();
-    const a=this.newsAudio||(this.newsAudio=this.makeNewsAudio());if(this.ctx){this.ctx.resume();if(this.newsGain)this.newsGain.gain.setTargetAtTime(this.vol(),this.ctx.currentTime,.02)}a.src='/news-audio/'+id;a.currentTime=0;
+    const a=this.newsAudio||(this.newsAudio=this.makeNewsAudio());if(this.ctx){this.wakeAudio();if(this.newsGain)this.newsGain.gain.setTargetAtTime(this.vol(),this.ctx.currentTime,.02)}a.src='/news-audio/'+id;a.currentTime=0;
     this.setState({newsPlaying:{id,wasPlaying,stories:bulletin.stories,duration:bulletin.durationSec},newsPopup:null,newsT:0});
     a.play().catch(()=>{this.toastMsg('Could not play the news');this.endNews({resume:true})})}
-  endNews=({resume=true}={})=>{const np=this.state.newsPlaying;if(!np)return;this.newsAudio?.pause();this.setState({newsPlaying:null,newsT:0},()=>{if(resume&&np.wasPlaying&&!this.state.playing)this.togglePlay()})}
+  endNews=({resume=true}={})=>{const np=this.state.newsPlaying;if(!np)return;this.newsAudio?.pause();this.setState({newsPlaying:null,newsT:0},()=>{if(resume&&np.wasPlaying&&!this.state.playing)this.togglePlay();else this.syncAudioPower(250)})}
   dismissNews=()=>{this.newsHandled=this.state.news?.due||this.state.newsPopup;this.setState({newsPopup:null});window.LvxRadio.post('/api/news/ack',{id:this.newsHandled}).catch(error=>console.error(error))}
-  afterNewsSetting(next){if(next?.missing?.length){this.setState({newsMenu:true});this.syncNewsVoice()}}
+  afterNewsSetting(next){if(next?.missing?.length){this.setState({newsMenu:true});this.syncNewsVoice();this.syncNewsVoiceTimer()}}
   newsSetting(change){return window.LvxRadio.post('/api/news/settings',change).then(next=>this.afterNewsSetting(next)).catch(error=>this.toastMsg(error.message))}
-  syncNewsVoice=async()=>{const n=this.state.news;if(!n||!(n.missing||[]).includes('news-voice'))return;
+  syncNewsVoiceTimer(){if(!this.mounted||typeof setInterval!=='function')return;const wanted=(this.state.news?.missing||[]).includes('news-voice');if(wanted&&!this.newsVoiceTimer)this.newsVoiceTimer=setInterval(()=>this.syncNewsVoice(),2000);else if(!wanted&&this.newsVoiceTimer){clearInterval(this.newsVoiceTimer);this.newsVoiceTimer=null}}
+  syncNewsVoice=async()=>{const n=this.state.news;if(!n||!(n.missing||[]).includes('news-voice')){this.syncNewsVoiceTimer();return}
     try{const next=await(await fetch('/api/news/voice')).json();if(next.ready)await window.LvxRadio.post('/api/news/settings',{enabled:true}).catch(error=>this.toastMsg(error.message))}catch(error){console.error(error)}}
   newsVoiceSettings=()=>{this.setState({newsMenu:false});this.liveSettings?.openPage('voice')};
   toggleNews=()=>this.newsSetting({enabled:!this.state.news?.enabled});
   newsListenLast=()=>{const latest=this.state.news?.latest;this.setState({newsMenu:false});if(latest)this.startNews(latest.id)};
   // ---------- DJ ----------
-  syncDj=(dj)=>{if(!dj)return;const key=JSON.stringify(dj);if(key===this.djKey)return;this.djKey=key;this.setState({dj});this.liveSettings?.updateDj(dj);if(dj.enabled&&!this.djCatalog&&!this.djCatalogLoading){this.djCatalogLoading=true;fetch('/api/dj/catalog').then(r=>r.json()).then(c=>{this.djCatalog=c;this.setState({djCatalog:c})}).catch(()=>{}).finally(()=>{this.djCatalogLoading=false})}}
+  syncDj=(dj)=>{if(!dj)return;const key=JSON.stringify(dj);if(key===this.djKey)return;this.djKey=key;this.setState({dj},()=>this.djTick());this.liveSettings?.updateDj(dj);if(dj.enabled&&!this.djCatalog&&!this.djCatalogLoading){this.djCatalogLoading=true;fetch('/api/dj/catalog').then(r=>r.json()).then(c=>{this.djCatalog=c;this.setState({djCatalog:c})}).catch(()=>{}).finally(()=>{this.djCatalogLoading=false})}}
   djPreset(styleId){return(this.djCatalog?.styles||[]).find(style=>style.id===styleId)?.eq||null}
-  /** A few times a second: arm the line for the song before the one it introduces, then follow the music. */
-  djTick=()=>{const dj=this.dj,s=this.state;if(!dj||!this.player)return;const stopIntro=reason=>{if(dj.plan){dj.disarm(reason);this.djArmedKey=null}};if(!s.dj?.enabled||!s.dj.ready){stopIntro('dj-off');return}const station=this.stationSession(),flow=window.LvxDjFlow;
-    if(!station||!flow){stopIntro('no-dj');return}const record=(s.savedStations||[]).find(entry=>entry.id===station.stationRecordId);if(!record?.dj){stopIntro('no-dj');return}const index=station.tracks.findIndex(song=>song.id===station.currentId),current=station.tracks[index],next=station.tracks[index+1];
+  djNextDelayMs(){const dj=this.dj,s=this.state;if(!this.mounted||!dj||!this.player||!s.playing||!s.dj?.enabled||!s.dj.ready||s.newsPlaying)return null;const station=this.stationSession(),record=(s.savedStations||[]).find(entry=>entry.id===station?.stationRecordId);if(!station||!record?.dj)return null;if(dj.phase==='ducking'||dj.phase==='speaking')return 250;if(dj.plan&&dj.phase==='idle'){const untilDuck=dj.plan.duckAt-(this.player.currentTime||0);return untilDuck<=3?250:Math.min(5000,Math.max(250,Math.floor((untilDuck-2)*1000)))}const index=station.tracks.findIndex(song=>song.id===station.currentId),current=station.tracks[index],next=station.tracks[index+1];const clip=current&&next?.status==='ready'?window.LvxDjFlow?.clipToArm({dj:s.dj,stationIds:[station.stationRecordId,station.id],nextSongId:next.id,currentSongId:current.id}):null;return clip&&!this.currentDuration()?500:null}
+  scheduleDjTick(){clearTimeout(this.djTimer);this.djTimer=null;const wait=this.djNextDelayMs();if(wait==null)return;this.djTimer=setTimeout(()=>{this.djTimer=null;this.djTick()},wait)}
+  /** Arms the line for the song before the one it introduces, then wakes only when needed. */
+  djTick=()=>{const dj=this.dj,s=this.state;if(!dj||!this.player){this.scheduleDjTick();return}const stopIntro=reason=>{if(dj.plan){dj.disarm(reason);this.djArmedKey=null}};if(!s.dj?.enabled||!s.dj.ready){stopIntro('dj-off');this.djSyncLive();this.scheduleDjTick();return}const station=this.stationSession(),flow=window.LvxDjFlow;
+    if(!station||!flow){stopIntro('no-dj');this.djSyncLive();this.scheduleDjTick();return}const record=(s.savedStations||[]).find(entry=>entry.id===station.stationRecordId);if(!record?.dj){stopIntro('no-dj');this.djSyncLive();this.scheduleDjTick();return}const index=station.tracks.findIndex(song=>song.id===station.currentId),current=station.tracks[index],next=station.tracks[index+1];
     const may=flow.djMayStart({newsPlaying:!!s.newsPlaying,playing:s.playing&&this.ctx?.state==='running'});
-    if(s.newsPlaying){dj.cancel('news');return}
+    if(s.newsPlaying){dj.cancel('news');this.djSyncLive();this.scheduleDjTick();return}
     if(current&&next?.status==='ready'){const clip=flow.clipToArm({dj:s.dj,stationIds:[station.stationRecordId,station.id],nextSongId:next.id,currentSongId:current.id});
       const key=clip?clip.id+'>'+current.id:null;
       if(clip&&key!==this.djArmedKey&&clip.durationSec&&this.currentDuration()){this.djArmedKey=key;dj.arm({clip,songDurationSec:this.currentDuration(),preset:this.djPreset(clip.style)})}}
-    dj.tick({position:this.player.currentTime,playing:may});this.djSyncLive()}
+    dj.tick({position:this.player.currentTime,playing:may});this.djSyncLive();this.scheduleDjTick()}
   djSyncLive=()=>{const live=window.LvxDjFlow.djLiveState({phase:this.dj.phase,hasPlan:!!this.dj.plan});if(live!==(this.state.djLive||''))this.setState({djLive:live})}
-  playDjPreview=({audioId,style})=>{this.initAudio();if(!this.ctx||!this.dj){this.toastMsg('The DJ sample needs audio, which is not available.');return}this.ctx.resume();if(!this.state.playing){/* stopped radio: the master is silent, so open it for the voice (the music player stays paused) */const t=this.ctx.currentTime;this.master.gain.cancelScheduledValues(t);this.master.gain.setTargetAtTime(this.vol(),t,.05)}this.dj.preview({clip:{id:audioId,url:'/dj-audio/'+encodeURIComponent(audioId)},preset:this.djPreset(style)})}
+  playDjPreview=({audioId,style})=>{this.initAudio();if(!this.ctx||!this.dj){this.toastMsg('The DJ sample needs audio, which is not available.');return}this.wakeAudio();if(!this.state.playing){/* stopped radio: the master is silent, so open it for the voice (the music player stays paused) */const t=this.ctx.currentTime;this.master.gain.cancelScheduledValues(t);this.master.gain.setTargetAtTime(this.vol(),t,.05)}this.dj.preview({clip:{id:audioId,url:'/dj-audio/'+encodeURIComponent(audioId)},preset:this.djPreset(style)})}
   djMenuToggle=()=>{const open=!this.state.djMenu;this.setState({djMenu:open});if(open)fetch('/api/dj').then(r=>r.json()).then(dj=>this.setState({dj:{...this.state.dj,...dj}})).catch(()=>{})};
   djMenuClose=()=>this.setState({djMenu:false});
   djOpenSettings=()=>{this.setState({djMenu:false});this.liveSettings?.openPage('dj')};
@@ -942,17 +949,65 @@ class Component extends DCLogic {
   }
 
   // ---------- loop ----------
+  isMainVisible(){return this.windowVisible!==false&&(typeof document==='undefined'||!document.hidden)}
+  setWindowVisible(visible){
+    const next=visible!==false&&(typeof document==='undefined'||!document.hidden);
+    if(next===this.windowVisible)return;
+    this.windowVisible=next;
+    if(typeof document!=='undefined'){if(next)delete document.documentElement.dataset.windowHidden;else document.documentElement.dataset.windowHidden='true'}
+    if(!next)this.gpuHover=false;
+    this.aura?.setPaused?.(!next);this.dustCode?.setPaused?.(!next);this.game?.setPaused?.(!next);
+    this.syncLoop();this.syncClock();this.syncGpu();this.syncSetupTimer();
+    if(next)this.tick();
+  }
+  syncLoop(){
+    if(!this.mounted)return;
+    const visible=this.isMainVisible(),mini=!!this.miniVisualsActive||!!this.miniRef.current;
+    if(visible){
+      if(this.miniTimer){clearInterval(this.miniTimer);this.miniTimer=null}
+      if(!this.raf&&typeof requestAnimationFrame==='function'){
+        const loop=(t)=>{this.raf=0;if(!this.mounted||!this.isMainVisible())return;this.raf=requestAnimationFrame(loop);try{this.frame(t)}catch(e){if(!this.frameFailed){this.frameFailed=true;console.error(e)}}};
+        this.raf=requestAnimationFrame(loop);
+      }
+      return;
+    }
+    if(this.raf&&typeof cancelAnimationFrame==='function'){cancelAnimationFrame(this.raf);this.raf=0}
+    if(mini&&!this.miniTimer&&typeof setInterval==='function'){
+      this.miniTimer=setInterval(()=>{const now=typeof performance!=='undefined'?performance.now():Date.now();this.sampleLevels(now);this.syncMiniVisuals(now)},33);
+    }else if(!mini&&this.miniTimer){clearInterval(this.miniTimer);this.miniTimer=null}
+  }
+  clockWanted(){
+    const s=this.state,visible=this.isMainVisible(),composing=this.engineComposing();
+    if(visible)return s.playing||composing||s.screen==='tuning'||!window.LvxDesktop;
+    if(s.playing&&this.currentSong()?.truncated)return true;
+    if((this.miniVisualsActive||!!this.miniRef.current)&&composing)return true;
+    return false;
+  }
+  syncClock(){
+    if(!this.mounted||typeof setInterval!=='function')return;
+    const wanted=this.clockWanted();
+    if(wanted&&!this.clockI)this.clockI=setInterval(()=>this.tick(),1000);
+    else if(!wanted&&this.clockI){clearInterval(this.clockI);this.clockI=null}
+  }
   /* Arriving on a listener's station: after 2 s the frequency flips to the Share code for 3 s, then flips back. */
   syncShareFlip(){const s=this.state,session=this.stationSession(),key=s.screen==='air'&&!session?.lux?(session?.stationRecordId||session?.name||'station'):null;if(key===this.shareKey)return;this.shareKey=key;clearTimeout(this.shareT1);clearTimeout(this.shareT2);if(s.shareFlip)this.setState({shareFlip:false});if(!key)return;this.shareT1=setTimeout(()=>{this.setState({shareFlip:true});this.shareT2=setTimeout(()=>this.setState({shareFlip:false}),3000)},2000)}
-  tick(){this.syncShareFlip();this.syncTray();this.syncGpu();const s=this.state,patch={now:new Date()};
+  tick(){
+    const s=this.state,visible=this.isMainVisible();
+    if(!visible){
+      if(this.player&&s.playing&&s.screen!=='tuning'){const position=this.player.currentTime,song=this.currentSong();
+        if(song?.truncated&&this.ctx)this.master.gain.setTargetAtTime(this.vol()*Math.min(1,(song.durationSec-position)/TRUNCATED_FADE_SECONDS),this.ctx.currentTime,.4);
+      }
+      this.syncTray();this.syncGpu();return;
+    }
+    this.syncShareFlip();this.syncTray();this.syncGpu();const patch={now:new Date()};
     if(this.player&&s.playing&&s.screen!=='tuning'){const position=this.player.currentTime,song=this.currentSong();
       patch.elapsed=Math.floor(position);patch.minutes=s.minutes+1/60;patch.today=s.today+1/60;
-      if(song?.truncated)this.master.gain.setTargetAtTime(this.vol()*Math.min(1,(song.durationSec-position)/TRUNCATED_FADE_SECONDS),this.ctx.currentTime,.4);
+      if(song?.truncated&&this.ctx)this.master.gain.setTargetAtTime(this.vol()*Math.min(1,(song.durationSec-position)/TRUNCATED_FADE_SECONDS),this.ctx.currentTime,.4);
     }
     this.setState(patch);
   }
   setup(cv,w,h){const dpr=Math.min(2,window.devicePixelRatio||1);if(cv.width!==Math.round(w*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr)}const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);return x}
-  frame(now){
+  sampleLevels(now){
     const s=this.state,t=now/1000,on=s.playing&&s.screen!=='tuning';
     let have=false;
     if(this.analyser&&on){this.analyser.getByteFrequencyData(this.fdata);have=true}
@@ -964,7 +1019,11 @@ class Component extends DCLogic {
       else tg=.08+.05*Math.sin(t*1.2+i*.4);
       this.levels[i]+=(tg-this.levels[i])*.22;sum+=this.levels[i];
     }
-    const lv=sum/60;this.lv=lv;this.syncMiniVisuals(now);
+    const lv=sum/60;this.lv=lv;return lv;
+  }
+  frame(now){
+    const s=this.state,t=now/1000,lv=this.sampleLevels(now);
+    this.syncMiniVisuals(now);
     this.spinScen();this.spinWheel();if(this.modeRef.current)this.drawMode(this.modeRef.current);if(this.energyRef.current)this.drawEnergy(this.energyRef.current);
     this.syncGame();this.syncDust();this.syncAura();this.syncNotices();
     if(this.bandRef.current)this.drawBand(this.bandRef.current,t);if(this.genDialRef.current)this.drawGenDial(this.genDialRef.current);if(this.airTabRef.current)this.drawAirTab(this.airTabRef.current);if(this.dialRef.current)this.drawDial(this.dialRef.current,t,lv);
@@ -1040,7 +1099,7 @@ class Component extends DCLogic {
   syncNotices(){const stack=this.noticeRef.current;if(!stack)return;const create=this.state.screen==='create',box=create?stack.closest('.mac-window')?.getBoundingClientRect():null,key=box?`${Math.round(innerWidth-box.right)}|${Math.round(box.top)}|${Math.round(box.width)}`:'';if(key===this.noticeKey)return;this.noticeKey=key;
     stack.style.right=box?innerWidth-box.right+NOTICE_INSET+'px':'';stack.style.top=box?Math.max(NOTICE_INSET,box.top+NOTICE_BELOW_HEADER)+'px':'';stack.style.width=box?Math.min(300,box.width-NOTICE_INSET*2)+'px':''}
   syncAura(){const canvas=this.auraRef.current;if(!canvas){if(this.aura){this.aura.destroy();this.aura=null;this.auraColors=null}return}if(!window.LvxStationAura)return;
-    if(!this.aura)this.aura=new window.LvxStationAura(canvas,{levels:()=>this.levels,stir:()=>{const wind=this.auraWind||0;this.auraWind=wind*.9;return wind},origin:()=>{const dial=this.dialRef.current?.getBoundingClientRect(),box=canvas.getBoundingClientRect();return dial?{x:dial.left+dial.width/2-box.left,y:dial.bottom-box.top-12}:null}});
+    if(!this.aura){this.aura=new window.LvxStationAura(canvas,{levels:()=>this.levels,stir:()=>{const wind=this.auraWind||0;this.auraWind=wind*.9;return wind},origin:()=>{const dial=this.dialRef.current?.getBoundingClientRect(),box=canvas.getBoundingClientRect();return dial?{x:dial.left+dial.width/2-box.left,y:dial.bottom-box.top-12}:null}});this.aura.setPaused?.(!this.isMainVisible())}
     const colors=this.airColors(),key=colors.join();if(key!==this.auraColors){this.auraColors=key;this.aura.setColors(colors)}}
   tuneProgress(){if(this.tuneLocked)return 1;const song=this.stationSession()?.tracks[0];if(!song?.startedAt)return 0;const x=(Date.now()-song.startedAt)/(song.estimateSec*1000);return x<.8?x:.8+.19*(1-Math.exp(-(x-.8)*2.5))}
   tuneFreq(){const target=this.freqOf(this.state.stationK),from=target-87.5>108-target?87.5:108;this.tuneShown+=(this.tuneProgress()-this.tuneShown)*.05;return from+(target-from)*this.tuneShown}
@@ -1076,8 +1135,11 @@ class Component extends DCLogic {
 
   drawIsland(cv){const x=this.setup(cv,34,16);x.clearRect(0,0,34,16);x.fillStyle='#f2a33a';for(let i=0;i<5;i++){const l=this.levels[i*9+3];const h=3+l*13;x.fillRect(i*7+1,(16-h)/2,4,h)}}
   drawFx(cv,t,lv){
-    const W=this.phoneRef.current?.clientWidth||1120,H=this.phoneRef.current?.clientHeight||730;const x=this.setup(cv,W,H);x.clearRect(0,0,W,H);const s=this.state;
-    if((this.props.dust??true)&&s.screen==='tuning'){
+    const s=this.state,dustActive=(this.props.dust??true)&&s.screen==='tuning';
+    if(!dustActive&&!this.parts.length){if(this.fxDirty){const W=this.phoneRef.current?.clientWidth||1120,H=this.phoneRef.current?.clientHeight||730;this.setup(cv,W,H).clearRect(0,0,W,H);this.fxDirty=false}return}
+    this.fxDirty=true;
+    const W=this.phoneRef.current?.clientWidth||1120,H=this.phoneRef.current?.clientHeight||730;const x=this.setup(cv,W,H);x.clearRect(0,0,W,H);
+    if(dustActive){
       for(const d of this.dust){d.y-=d.v*(1+lv*3);d.x+=Math.sin(t+d.p)*.15;if(d.y<0){d.y=H;d.x=Math.random()*W}
         x.fillStyle=`rgba(242,163,58,${.12+.25*Math.abs(Math.sin(t*.8+d.p))})`;x.beginPath();x.arc(d.x,d.y,d.r,0,Math.PI*2);x.fill()}
     }
@@ -1096,9 +1158,9 @@ class Component extends DCLogic {
   rippleFromDial(){this.aura?.pulse?.()}
   dialEl(){return this.dialRef.current}
   wheelRef=React.createRef();wheelA=0;wheelV=0;
-  blip(on){try{this.initAudio();if(!this.ctx)return;this.ctx.resume();if(!(this.props.sound??true))return;const c=this.ctx,t=c.currentTime,o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(on?660:440,t);o.frequency.exponentialRampToValueAtTime(on?990:330,t+.08);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.2)}catch(e){}}
+  blip(on){try{this.initAudio();if(!this.ctx||!(this.props.sound??true))return;this.wakeAudio();const c=this.ctx,t=c.currentTime,o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.setValueAtTime(on?660:440,t);o.frequency.exponentialRampToValueAtTime(on?990:330,t+.08);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+.2);this.syncAudioPower(1200)}catch(e){}}
   CODES=['POP','RCK','CTY','MTL','PRG','EDM','TCH','HIP','RNB','JAZ','CLS','FLK','LOF','AMB'];
-  tickSnd(){if(!this.ctx||!(this.props.sound??true))return;const c=this.ctx,t=c.currentTime,s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=this.noise;fl.type='bandpass';fl.frequency.value=3200;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.025);s.connect(fl);fl.connect(g);g.connect(c.destination);s.start(t,Math.random());s.stop(t+.04)}
+  tickSnd(){if(!this.ctx||!(this.props.sound??true))return;this.wakeAudio();const c=this.ctx,t=c.currentTime,s=c.createBufferSource(),fl=c.createBiquadFilter(),g=c.createGain();s.buffer=this.noise;fl.type='bandpass';fl.frequency.value=3200;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.025);s.connect(fl);fl.connect(g);g.connect(c.destination);s.start(t,Math.random());s.stop(t+.04);this.syncAudioPower(1200)}
   toggleGenre(i){const s=this.state,name=this.GENRES[i].n,keys=s.dnaSlots.filter(k=>k&&s.sel[k]!=null),on=s.sel[name]!=null,slots=[...s.dnaSlots];let sel;
     if(on){if(keys.length===1){this.toastMsg('Keep at least one style');return}slots[slots.indexOf(name)]=null;sel=this.allocateMix(keys.filter(k=>k!==name),100,s.sel)}
     else{if(keys.length>=5){this.toastMsg('Max 5 styles');return}const slot=slots.indexOf(null);if(slot<0)return;slots[slot]=name;sel={...this.allocateMix(keys,70,s.sel),[name]:30};this.wFlash=1}
@@ -1165,7 +1227,7 @@ class Component extends DCLogic {
   onMiniMessage=(event)=>{const frame=this.miniRef.current;if(!frame||event.origin!==location.origin||event.source!==frame.contentWindow||event.data?.type!=='lvx-mini-action')return;const command=event.data.command;
     if(['open','hide','tray'].includes(command))this.miniGenerationHover(false);if(command==='generation-enter')this.miniGenerationHover(true);else if(command==='generation-leave')this.miniGenerationHover(false);else if(command==='state')this.syncMini(true);else if(command==='toggle-play')this.macTrayPlay();else if(command==='toggle-generation')this.toggleGeneration();else if(command==='open')this.macShow();else if(command==='hide'||command==='tray')this.setState({macMenuOpen:false,miniPlayer:false})};
   miniGenerationHover(active){this.miniGpuHover=active;this.syncGpu()};
-  syncGpu(){const wanted=(this.state.screen==='air'||this.miniVisualsActive||!!this.miniRef.current)&&(this.gpuHover||this.miniGpuHover||this.engineComposing());if(wanted&&!this.gpuTimer){const read=()=>window.LvxRadio.gpuPercent().then(gpu=>this.setState({gpu})).catch(()=>{});read();this.gpuTimer=setInterval(read,GPU_POLL_MS)}else if(!wanted&&this.gpuTimer){clearInterval(this.gpuTimer);this.gpuTimer=null}}
+  syncGpu(){const mainVisible=this.isMainVisible()&&this.state.screen==='air',miniVisible=!!this.miniVisualsActive||!!this.miniRef.current,composing=this.engineComposing();const wanted=(mainVisible&&(this.gpuHover||composing))||(miniVisible&&(this.miniGpuHover||composing));if(wanted&&!this.gpuTimer&&typeof setInterval==='function'){const read=()=>window.LvxRadio.gpuPercent().then(gpu=>this.setState({gpu})).catch(()=>{});read();this.gpuTimer=setInterval(read,GPU_POLL_MS)}else if(!wanted&&this.gpuTimer){clearInterval(this.gpuTimer);this.gpuTimer=null}}
   gpuWatch=()=>{this.gpuHover=true;this.syncGpu()};
   gpuUnwatch=()=>{this.gpuHover=false;this.syncGpu()};
   toggleVocals=()=>{const instrumental=!this.state.instrumental;this.tickSnd();this.setState({instrumental});this.toastMsg(instrumental?'Instrumental only · songs take longer to compose':'Vocals back on')};
@@ -1190,16 +1252,18 @@ class Component extends DCLogic {
     if(prep?.status==='ready'&&before!=='ready'){if(this.state.playing)this.signalDue=true;else this.openSignal()}}
   revealSignal(){if(this.signalDue){this.signalDue=false;this.openSignal()}}
   openSignal=()=>{this.signalDue=false;this.setState({signalOpen:true});this.signalChime()};
-  signalChime(){if(!this.ctx||!this.vol()||this.ctx.state!=='running')return;const c=this.ctx,start=c.currentTime+.03,level=.05*this.vol();[659.25,987.77].forEach((frequency,i)=>{const at=start+i*.16,o=c.createOscillator(),g=c.createGain();o.frequency.value=frequency;g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(level,at+.02);g.gain.exponentialRampToValueAtTime(.0001,at+.9);o.connect(g);g.connect(c.destination);o.start(at);o.stop(at+1)})}
+  signalChime(){if(!this.ctx||!this.vol())return;this.wakeAudio();const c=this.ctx,start=c.currentTime+.03,level=.05*this.vol();[659.25,987.77].forEach((frequency,i)=>{const at=start+i*.16,o=c.createOscillator(),g=c.createGain();o.frequency.value=frequency;g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(level,at+.02);g.gain.exponentialRampToValueAtTime(.0001,at+.9);o.connect(g);g.connect(c.destination);o.start(at);o.stop(at+1)});this.syncAudioPower(1300)}
   acceptSignal=()=>{const {prep,savedStations=[]}=this.state,station=savedStations.find(entry=>entry.id===prep?.stationId);this.setState({signalOpen:false});if(station)this.resumeStation(station);window.LvxRadio.cancelPreparation().catch(error=>console.error(error))};
   dismissSignal=()=>{const id=this.state.prep?.stationId;this.setState({signalOpen:false,newStations:{...this.state.newStations,[id]:true}});window.LvxRadio.cancelPreparation().catch(error=>console.error(error));this.toastMsg('It stays on the dial below, whenever you want it')};
   arrivalVals(){const s=this.state,arrival=s.arrival,saved=(s.savedStations||[]).find(entry=>entry.id===arrival?.stationId);if(!arrival||s.screen==='ask')return{hasArrival:false};
     return{hasArrival:true,arrivalColor:saved?this.stationColor(saved):'#f2a33a',arrivalFreq:this.freqOf(arrival.k).toFixed(1),arrivalName:arrival.name,arrivalSong:arrival.title+' just arrived there',arrivalGo:()=>{if(saved)this.resumeStation(saved);else window.LvxRadio.dismissArrival().catch(error=>console.error(error))},arrivalStay:()=>window.LvxRadio.dismissArrival().catch(error=>this.toastMsg(error.message))}}
   stopJob=()=>{window.LvxRadio.cancelJob().catch(error=>this.toastMsg(error.message));this.toastMsg('Song stopped')};
   stopPreparing=()=>{window.LvxRadio.cancelPreparation().catch(error=>this.toastMsg(error.message));this.prepConfig=null;this.toastMsg('Composing stopped')};
+  setupPollWanted(){const s=this.state,status=s.setup?.status;if(status==='downloading'||status==='verifying')return true;if(!this.isMainVisible())return false;return !!s.setupOpen||!!s.setupRequired||(!!this.liveSettings?.dialog?.open&&this.liveSettings?.page==='music')}
+  syncSetupTimer(){if(!this.mounted||typeof setInterval!=='function')return;const wanted=this.setupPollWanted();if(wanted&&!this.setupTimer)this.setupTimer=setInterval(()=>this.syncSetup(),1000);else if(!wanted&&this.setupTimer){clearInterval(this.setupTimer);this.setupTimer=null}}
   syncSetup(){if(this.setupReading)return;this.setupReading=true;window.LvxRadio.setupStatus().then(setup=>{
     const first=!this.setupSeen;this.setupSeen=true;const show=first&&!setup.ready&&!this.radioOnly&&!this.state.liveRadio?.choiceMade;
-    this.setState({setup,engineReady:!!setup.ready,...(show?{setupOpen:true}:{}),setupRequired:show?true:setup.ready||this.radioOnly||this.state.liveRadio?.choiceMade?false:this.state.setupRequired});
+    this.setState({setup,engineReady:!!setup.ready,...(show?{setupOpen:true}:{}),setupRequired:show?true:setup.ready||this.radioOnly||this.state.liveRadio?.choiceMade?false:this.state.setupRequired},()=>this.syncSetupTimer());
   }).catch(error=>{if(!this.setupSeen)this.setState({setupOpen:true,setupRequired:true,setup:{status:'error',error:'Could not check the music components. Please retry.'}})}).finally(()=>{this.setupReading=false})}
   setupAction(action){this.setState({setupActionBusy:true});Promise.resolve().then(action).then(()=>this.syncSetup()).catch(error=>this.setState({setupError:error.message})).finally(()=>this.setState({setupActionBusy:false}))}
   setupVals(){const s=this.state,v=s.setup||{},ready=!!v.ready,busy=['downloading','verifying'].includes(v.status),p=Math.max(0,Math.min(100,(v.bytes||0)/(v.total||1)*100)),gb=n=>(n/1e9).toFixed(2)+' GB',unbundled=(v.components||[]).some(c=>!c.ready);
@@ -1211,7 +1275,7 @@ class Component extends DCLogic {
     if(latest){this.resumeStation(latest,{paused:true});return}
     const first=playable.find(station=>station.lux);if(first)this.setState({volume:FIRST_LAUNCH_VOLUME},()=>this.resumeStation(first))}
   startTuning({fromLibrary=false,stationId,paused=false,lux=false}){
-    this.initAudio();if(!paused&&this.ctx)this.ctx.resume();this.stopMusic();if(!paused&&!lux)this.startStaticBursts();this.tuneShown=0;this.tuneLocked=false;clearTimeout(this.lockT);if(!lux)this.stationSeed=this.state.sharedSeed??Math.floor(Math.random()*2**47);this.resuming=fromLibrary;this.startPaused=paused;
+    this.initAudio();if(!paused&&this.ctx)this.wakeAudio();this.stopMusic();if(!paused&&!lux)this.startStaticBursts();this.tuneShown=0;this.tuneLocked=false;clearTimeout(this.lockT);if(!lux)this.stationSeed=this.state.sharedSeed??Math.floor(Math.random()*2**47);this.resuming=fromLibrary;this.startPaused=paused;
     this.loadedId=null;this.loadedKey=null;this.staleStationId=this.liveStationId;this.awaitingFirstTrack=true;
     const fresh=!fromLibrary&&this.state.sharedSeed==null?{flavors:[],hint:undefined,dark:30,bpmShift:0}:{};
     this.setState({...fresh,screen:fromLibrary?this.state.screen:'tuning',playing:false,...(lux?{}:{sharedSeed:null}),shareOpen:false,queueWaiting:false,elapsed:0,stations:{}},()=>{window.LvxRadio.tune(this.generationSnapshot(),{fromLibrary,stationId,paused,identity:this.stationIdentity()}).catch(error=>this.tuningFailed(error.message));this.refreshCode()});
@@ -1225,7 +1289,7 @@ class Component extends DCLogic {
     if(config.mood)rows.push(['WORDS',config.mood]);if(config.flavors?.length)rows.push(['FLAVORS',config.flavors.map(id=>id.split('-').slice(1).join(' ')).join(' · ')]);rows.push(['SEED',String(config.seed??'')]);
     return{shareMix:percent.map(([name,w])=>({c:this.gc(name),w})),shareParams:rows.map(([label,value])=>({label,value}))}}
   codeColors(){const config=this.codeConfig(),colors=Object.entries(config.mix).map(([name,share])=>({color:this.gc(name),share})),scenario=this.SCEN.find(entry=>entry.n===config.scenario)||this.SCEN[this.state.scen];return[...colors,{color:scenario.c,share:8}]}
-  syncDust(){const canvas=this.dustRef.current||this.shareDustRef.current;if(canvas===this.dustCanvas||!window.LvxDust)return;this.dustCode?.destroy();this.dustCode=null;this.dustCanvas=canvas;if(canvas){this.dustCode=new window.LvxDust.DustCode(canvas);this.refreshCode()}}
+  syncDust(){const canvas=this.dustRef.current||this.shareDustRef.current;if(canvas===this.dustCanvas||!window.LvxDust)return;this.dustCode?.destroy();this.dustCode=null;this.dustCanvas=canvas;if(canvas){this.dustCode=new window.LvxDust.DustCode(canvas);this.dustCode.setPaused?.(!this.isMainVisible());this.refreshCode()}}
   async refreshCode(){const canvas=this.dustCode;if(!canvas)return;const request=this.codeRequest=(this.codeRequest||0)+1;try{const text=await this.codeText();if(request===this.codeRequest&&canvas===this.dustCode&&text!==canvas.text)canvas.show(text,this.codeColors())}catch(error){if(request===this.codeRequest)this.toastMsg('Could not create the code · '+error.message)}}
   saveCode=async()=>{try{const name=this.nameFor(this.state.stationK),poster=window.LvxDust.renderPoster(await this.codeText(),this.codeColors(),name);poster.toBlob(blob=>{const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download=`${name} - LVX code.png`;link.click();URL.revokeObjectURL(url);this.toastMsg('Picture saved')},'image/png')}catch(error){this.toastMsg('Could not save the code · '+error.message)}};
   openCode=async(file)=>{if(!file)return;try{this.applyCode(await window.LvxCode.decodeShareCode(await window.LvxDust.readCodeFromImage(file)))}catch(error){this.toastMsg(error.message)}};
@@ -1234,7 +1298,7 @@ class Component extends DCLogic {
   restoreSettings(config,done,extra={}){const scenario=Math.max(0,this.SCEN.findIndex(entry=>entry.n===config.scenario)),names=Object.keys(config.mix);
     this.scA=-scenario*Math.PI*2/this.SCEN.length;this.sTarget=null;
     this.setState({scen:scenario,curS:scenario,sel:{...config.mix},dnaSlots:Array.from({length:5},(_,j)=>names[j]||null),energy:config.energy,dark:config.dark,voice:config.melody,instrumental:!!config.instrumental,flavors:config.flavors||[],hint:config.hint,prompt:config.mood||this.SCEN[scenario].tag,describe:!!config.mood,custom:!!config.mood&&config.scenario===undefined,bpmShift:0,screen:'create',...extra},()=>this.setState({bpmShift:config.bpm-this.bpm()},done))}
-  syncGame(){const root=this.gameRef.current;if(root&&!this.game&&window.LvxSignalGame){this.game=new window.LvxSignalGame(root,{genres:Object.entries(this.state.sel).sort((a,b)=>b[1]-a[1]).map(([name])=>({name,color:this.gc(name)})),audio:{context:this.ctx,destination:this.analyser,level:()=>this.state.screen==='ask'?0:this.vol()},onAnswer:this.onGameAnswer,limit:this.state.screen==='ask'?ASK_ROUNDS:0,onDone:this.finishAsk})}else if(!root&&this.game){this.game.destroy();this.game=null}}
+  syncGame(){const root=this.gameRef.current;if(root&&!this.game&&window.LvxSignalGame){this.game=new window.LvxSignalGame(root,{genres:Object.entries(this.state.sel).sort((a,b)=>b[1]-a[1]).map(([name])=>({name,color:this.gc(name)})),audio:{context:this.ctx,destination:this.analyser,level:()=>this.state.screen==='ask'?0:this.vol()},onAnswer:this.onGameAnswer,limit:this.state.screen==='ask'?ASK_ROUNDS:0,onDone:this.finishAsk});this.game.setPaused?.(!this.isMainVisible())}else if(!root&&this.game){this.game.destroy();this.game=null}}
   onGameAnswer=(answer,el)=>{this.burstAt(el,18);const s=this.state,patch={};
     if(answer.type==='flavor')patch.flavors=[answer.id,...s.flavors.filter(id=>id!==answer.id)].slice(0,2);
     if(answer.type==='color')patch.dark=Math.max(0,Math.min(100,s.dark+answer.delta));

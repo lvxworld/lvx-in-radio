@@ -1663,3 +1663,7 @@ html[data-shell='app'] .setup-window { height:100vh!important; min-height:0!impo
 @media (prefers-reduced-motion: reduce) {
   .air-frequency, .freq-share-face { transition: opacity 0.2s; transform: none !important; }
 }
+
+html[data-window-hidden='true'] *, html[data-window-hidden='true'] *::before, html[data-window-hidden='true'] *::after {
+  animation-play-state: paused !important;
+}

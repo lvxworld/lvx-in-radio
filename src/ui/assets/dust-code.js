@@ -208,6 +208,9 @@ export class DustCode {
   #started = 0;
   #frame = 0;
   #lastDraw = 0;
+  #paused = false;
+  #destroyed = false;
+  #staticDone = false;
   #text = '';
   #reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
@@ -218,11 +221,16 @@ export class DustCode {
     this.#size = Math.round(canvas.clientWidth * scale);
     canvas.width = this.#size;
     canvas.height = this.#size;
-    this.#frame = requestAnimationFrame(this.#draw);
+    document.addEventListener('visibilitychange', this.#syncLoop);
   }
 
   get text() {
     return this.#text;
+  }
+
+  setPaused(paused) {
+    this.#paused = paused === true;
+    this.#syncLoop();
   }
 
   /** Shows a code. The dust gathers from a cloud into the new pattern. */
@@ -239,11 +247,29 @@ export class DustCode {
     paintCloud(still, this.#size, plan);
     this.#prepareMotion(plan);
     this.#started = performance.now();
+    this.#staticDone = false;
+    this.#lastDraw = 0;
+    this.#syncLoop();
   }
 
   destroy() {
+    this.#destroyed = true;
     cancelAnimationFrame(this.#frame);
+    this.#frame = 0;
+    document.removeEventListener('visibilitychange', this.#syncLoop);
   }
+
+  #syncLoop = () => {
+    const active = !this.#destroyed && Boolean(this.#plan) && !this.#paused && !document.hidden && !this.#staticDone;
+    if (!active) {
+      if (this.#frame) {
+        cancelAnimationFrame(this.#frame);
+        this.#frame = 0;
+      }
+      return;
+    }
+    if (!this.#frame) this.#frame = requestAnimationFrame(this.#draw);
+  };
 
   #prepareMotion({ modules, span, slices, rng }) {
     const codeSize = this.#size * CODE_SHARE;
@@ -283,8 +309,12 @@ export class DustCode {
   }
 
   #draw = (now) => {
-    this.#frame = requestAnimationFrame(this.#draw);
-    if (!this.#plan || now - this.#lastDraw < FRAME_MS || document.hidden) return;
+    this.#frame = 0;
+    if (this.#destroyed || !this.#plan || this.#paused || document.hidden) return;
+    if (now - this.#lastDraw < FRAME_MS) {
+      this.#frame = requestAnimationFrame(this.#draw);
+      return;
+    }
     this.#lastDraw = now;
     const context = this.#context;
     const size = this.#size;
@@ -295,7 +325,11 @@ export class DustCode {
 
     if (progress >= 1) {
       context.drawImage(this.#still, 0, 0);
-      if (this.#reducedMotion) return;
+      if (this.#reducedMotion) {
+        this.#staticDone = true;
+        return;
+      }
+      this.#frame = requestAnimationFrame(this.#draw);
       context.globalCompositeOperation = 'lighter';
       for (const grain of this.#shimmer) {
         context.globalAlpha = 0.25 + 0.25 * Math.sin(now / 1000 * grain.speed + grain.phase);
@@ -303,6 +337,7 @@ export class DustCode {
       }
       return;
     }
+    this.#frame = requestAnimationFrame(this.#draw);
 
     context.fillStyle = GROUND;
     context.fillRect(0, 0, size, size);

@@ -56,8 +56,33 @@ window.LvxMini.onVisuals(visuals => {
 });
 
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+let panelVisible = !document.hidden;
+let frame = 0;
+
 function move(now) {
+  frame = 0;
+  if (!panelVisible || document.hidden) return;
   drawStationDial(dial, { levels, colors, time: reduced.matches ? 0 : time + (now - receivedAt) / 1000 });
-  requestAnimationFrame(move);
+  frame = requestAnimationFrame(move);
 }
-requestAnimationFrame(move);
+
+function syncAnimation() {
+  const active = panelVisible && !document.hidden;
+  document.documentElement.dataset.windowHidden = active ? 'false' : 'true';
+  aura?.setPaused(!active);
+  if (!active) {
+    if (frame) {
+      cancelAnimationFrame(frame);
+      frame = 0;
+    }
+    return;
+  }
+  if (!frame) frame = requestAnimationFrame(move);
+}
+
+window.LvxMini.onVisible?.(visible => {
+  panelVisible = visible === true;
+  syncAnimation();
+});
+document.addEventListener('visibilitychange', syncAnimation);
+syncAnimation();

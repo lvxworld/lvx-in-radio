@@ -239,6 +239,8 @@ export class SignalGame {
   #silenceTimer = null;
   #nextTimer = null;
   #frame = 0;
+  #paused = false;
+  #destroyed = false;
   #answers = [];
   #nodes;
 
@@ -255,17 +257,38 @@ export class SignalGame {
     this.#deck = createDeck({ genres, signalsOnly: limit > 0 });
     this.#build();
     this.#startRound();
-    this.#frame = requestAnimationFrame(this.#draw);
+    document.addEventListener('visibilitychange', this.#syncLoop);
+    this.#syncLoop();
+  }
+
+  setPaused(paused) {
+    this.#paused = paused === true;
+    this.#syncLoop();
   }
 
   destroy() {
+    this.#destroyed = true;
     cancelAnimationFrame(this.#frame);
+    this.#frame = 0;
     clearTimeout(this.#nextTimer);
     clearTimeout(this.#silenceTimer);
     this.#stopVoices();
     window.removeEventListener('resize', this.#fit);
+    document.removeEventListener('visibilitychange', this.#syncLoop);
     this.#root.replaceChildren();
   }
+
+  #syncLoop = () => {
+    const active = !this.#destroyed && !this.#paused && !document.hidden;
+    if (!active) {
+      if (this.#frame) {
+        cancelAnimationFrame(this.#frame);
+        this.#frame = 0;
+      }
+      return;
+    }
+    if (!this.#frame) this.#frame = requestAnimationFrame(this.#draw);
+  };
 
   #build() {
     const stage = element('div', 'signal-stage', this.#root);
@@ -463,6 +486,8 @@ export class SignalGame {
   }
 
   #draw = (now) => {
+    this.#frame = 0;
+    if (this.#destroyed || this.#paused || document.hidden) return;
     this.#frame = requestAnimationFrame(this.#draw);
     const { canvas, needle, field } = this.#nodes;
     if (!canvas.width) this.#fit();

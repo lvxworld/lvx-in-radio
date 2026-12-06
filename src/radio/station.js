@@ -88,7 +88,9 @@ export class RadioStation extends EventEmitter {
   #session = null;
   #estimates = { sung: DEFAULT_ESTIMATE_SECONDS, instrumental: DEFAULT_INSTRUMENTAL_ESTIMATE_SECONDS };
   #lastWorkAt = Date.now();
-  #timer;
+  #tickMs;
+  #timer = null;
+  #closed = false;
   #libraryOnly;
 
   constructor({ engine, library, stations, catalog = null, availability = async () => ({ ready: true, missing: [] }), leadMarginSec = 30, idleUnloadMs = 60_000, tickMs = 5_000, libraryOnly = false }) {
@@ -101,8 +103,8 @@ export class RadioStation extends EventEmitter {
     this.#availability = availability;
     this.#leadMarginSec = leadMarginSec;
     this.#idleUnloadMs = idleUnloadMs;
-    this.#timer = setInterval(() => this.#tick(), tickMs);
-    this.#timer.unref();
+    this.#tickMs = tickMs;
+    this.#syncTimer();
   }
 
   /**
@@ -146,13 +148,15 @@ export class RadioStation extends EventEmitter {
     this.#session = session;
     this.#plan(session);
     this.#dj?.consider(this.djContext());
+    this.#syncTimer();
     return session.id;
   }
 
   attachDJ(dj) {
     this.#dj = dj;
-    dj.on?.('change', () => this.emit('change'));
+    dj.on?.('change', () => { this.#syncTimer(); this.emit('change'); });
     this.on('change', () => dj.consider?.(this.djContext()));
+    this.#syncTimer();
   }
 
   djContext() {
@@ -220,6 +224,7 @@ export class RadioStation extends EventEmitter {
       createdAt: new Date().toISOString(),
     };
     this.#startNext();
+    this.#syncTimer();
     this.emit('change');
     return station.id;
   }
@@ -231,6 +236,7 @@ export class RadioStation extends EventEmitter {
     this.#preparation = null;
     if (this.#job?.preparation === preparation) await this.#abortJob();
     this.#startNext();
+    this.#syncTimer();
     this.emit('change');
   }
 
@@ -242,6 +248,7 @@ export class RadioStation extends EventEmitter {
     if (job.preparation) this.#preparation = null;
     await this.#abortJob();
     this.#startNext();
+    this.#syncTimer();
     this.emit('change');
   }
 
@@ -258,6 +265,7 @@ export class RadioStation extends EventEmitter {
     }
     track.requested = true;
     this.#plan(session);
+    this.#syncTimer();
     this.emit('change');
   }
 
@@ -303,6 +311,7 @@ export class RadioStation extends EventEmitter {
     if (changedTrack) await this.#updateSong(trackId, { lastPlayedAt: new Date().toISOString() });
     this.#plan(session);
     this.#dj?.consider(this.djContext());
+    this.#syncTimer();
     this.emit('change');
   }
 
@@ -321,10 +330,12 @@ export class RadioStation extends EventEmitter {
       // DJ or News may be using the engine: their holds protect active voice work.
       if (!this.#job && this.#holds === 0) await this.#engine.stop();
     } else {
+      await this.#refreshModel();
       session.error = null;
       session.failures = 0;
     }
     this.#startNext();
+    this.#syncTimer();
     this.emit('change');
   }
 
@@ -489,7 +500,9 @@ export class RadioStation extends EventEmitter {
   }
 
   async close() {
+    this.#closed = true;
     clearInterval(this.#timer);
+    this.#timer = null;
     this.#session = null;
     this.#preparation = null;
     this.#job = null;
@@ -522,12 +535,48 @@ export class RadioStation extends EventEmitter {
     this.#modelReady = (await this.#availability()).ready;
   }
 
-  #tick() {
-    this.#refreshModel().catch((error) => console.error('Could not check the model:', error.message));
+  /** Re-checks model availability (e.g. when ModelSetup finishes) and resumes planning if needed. */
+  async refreshModel() {
+    await this.#refreshModel();
+    if (this.#session) this.#plan(this.#session);
+    this.#syncTimer();
+  }
+
+  #needsTick() {
+    if (this.#closed) return false;
+    if (this.#job || this.#holds > 0 || this.#preparation?.status === 'waiting') return true;
+    if (this.#engine.isRunning?.() !== false) return true;
     const session = this.#session;
-    if (session) { this.#plan(session); this.#dj?.consider(this.djContext()); }
-    if (!this.#job && this.#holds === 0 && Date.now() - this.#lastWorkAt > this.#idleUnloadMs) {
-      this.#engine.stop().catch((error) => console.error('Could not unload the engine:', error.message));
+    if (!session) return false;
+    if (!session.lux && session.generationEnabled && (session.playback.playing || session.tracks.at(-1)?.requested)) return true;
+    if (session.playback.playing && this.#dj?.snapshot?.().enabled) return true;
+    return false;
+  }
+
+  #syncTimer() {
+    if (this.#needsTick()) {
+      if (!this.#timer) {
+        this.#timer = setInterval(() => this.#tick(), this.#tickMs);
+        this.#timer.unref();
+      }
+    } else if (this.#timer) {
+      clearInterval(this.#timer);
+      this.#timer = null;
+    }
+  }
+
+  #tick() {
+    const session = this.#session;
+    const wantsGeneration = Boolean(this.#preparation?.status === 'waiting' || (session && !session.lux && session.generationEnabled && (session.playback.playing || session.tracks.at(-1)?.requested)));
+    if (wantsGeneration) this.#refreshModel().catch((error) => console.error('Could not check the model:', error.message));
+    if (session) {
+      if (wantsGeneration || !session.listed) this.#plan(session);
+      if (session.playback.playing && this.#dj?.snapshot?.().enabled) this.#dj.consider(this.djContext());
+    }
+    if (!this.#job && this.#holds === 0 && this.#engine.isRunning?.() !== false && Date.now() - this.#lastWorkAt > this.#idleUnloadMs) {
+      this.#engine.stop().then(() => this.#syncTimer()).catch((error) => console.error('Could not unload the engine:', error.message));
+    } else {
+      this.#syncTimer();
     }
   }
 
@@ -739,6 +788,7 @@ export class RadioStation extends EventEmitter {
     if (this.#job || this.#holds > 0) return null;
     this.#holds += 1;
     this.#lastWorkAt = Date.now();
+    this.#syncTimer();
     let released = false;
     return () => {
       if (released) return;
@@ -746,6 +796,7 @@ export class RadioStation extends EventEmitter {
       this.#holds -= 1;
       this.#lastWorkAt = Date.now();
       this.#startNext();
+      this.#syncTimer();
     };
   }
 
@@ -772,6 +823,7 @@ export class RadioStation extends EventEmitter {
     if (!entry) return false;
     this.#holds += 1;
     this.#lastWorkAt = Date.now();
+    this.#syncTimer();
     let released = false;
     const release = () => {
       if (released) return;
@@ -779,6 +831,7 @@ export class RadioStation extends EventEmitter {
       this.#holds -= 1;
       this.#lastWorkAt = Date.now();
       this.#startNext();
+      this.#syncTimer();
     };
     entry.onGranted(release);
     return true;
@@ -802,6 +855,7 @@ export class RadioStation extends EventEmitter {
   async #runJob(job) {
     this.#job = job;
     this.#lastWorkAt = Date.now();
+    this.#syncTimer();
     this.emit('change');
     let failures = 0;
     for (;;) {
@@ -823,6 +877,7 @@ export class RadioStation extends EventEmitter {
     this.#job = null;
     this.#lastWorkAt = Date.now();
     this.#startNext();
+    this.#syncTimer();
     this.emit('change');
   }
 

@@ -2,7 +2,7 @@ import { join } from 'node:path';
 import { BrowserWindow, Menu, Tray, ipcMain, nativeImage, screen } from 'electron';
 
 /** A single radio in the menu bar. Hiding the window never stops its playback. */
-export function createMenuBar({ root, getWindow, quit }) {
+export function createMenuBar({ root, getWindow, quit, onPanelVisible = () => {} }) {
   const icon = nativeImage.createFromPath(join(root, 'src/ui/assets/tray-template.png'));
   icon.setTemplateImage(true);
   const tray = new Tray(icon);
@@ -28,6 +28,12 @@ export function createMenuBar({ root, getWindow, quit }) {
   const publish = () => {
     if (panel) panel.webContents.send('radio:menu-state', { ...playback, compact: mode === 'compact' });
   };
+  const publishVisibility = () => {
+    const visible = panel?.isVisible() === true;
+    getWindow()?.webContents.send('radio:visuals-active', visible);
+    if (panel && !panel.isDestroyed()) panel.webContents.send('radio:menu-visible', visible);
+    onPanelVisible(visible);
+  };
   const ensurePanel = () => {
     if (!panel) {
       panel = new BrowserWindow({
@@ -41,12 +47,11 @@ export function createMenuBar({ root, getWindow, quit }) {
       });
       panel.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
       panel.webContents.on('will-navigate', event => event.preventDefault());
-      panel.webContents.on('did-finish-load', publish);
-      const visualsActive = () => getWindow()?.webContents.send('radio:visuals-active', panel?.isVisible() === true);
-      panel.on('show', visualsActive);
-      panel.on('hide', visualsActive);
+      panel.webContents.on('did-finish-load', () => { publish(); publishVisibility(); });
+      panel.on('show', publishVisibility);
+      panel.on('hide', publishVisibility);
       panel.on('blur', () => { if (mode === 'tray') panel?.hide(); });
-      panel.on('closed', () => { panel = null; visualsActive(); });
+      panel.on('closed', () => { panel = null; publishVisibility(); });
       // State is also requested by the preload, so the first frame is current.
       panel.loadFile(join(root, 'src/ui/assets/mini/panel.html'));
     }
@@ -87,7 +92,7 @@ export function createMenuBar({ root, getWindow, quit }) {
   };
   const action = (event, command) => {
     if (!panel || event.sender !== panel.webContents) return;
-    if (command === 'state') publish();
+    if (command === 'state') { publish(); if (!panel.isDestroyed()) panel.webContents.send('radio:menu-visible', panel.isVisible() === true); }
     else if (command === 'toggle-play') togglePlay();
     else if (command === 'toggle-generation' && playback.generationAvailable) getWindow()?.webContents.send('radio:toggle-generation');
     else if (command === 'generation-enter' || command === 'generation-leave') getWindow()?.webContents.send('radio:generation-hover', command === 'generation-enter');
@@ -141,6 +146,7 @@ export function createMenuBar({ root, getWindow, quit }) {
       ipcMain.removeListener('radio:menu-action', action);
       panel?.destroy();
       tray.destroy();
+      onPanelVisible(false);
     },
   };
 }

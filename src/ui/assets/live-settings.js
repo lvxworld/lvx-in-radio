@@ -1,7 +1,7 @@
 /** Settings presentation only. Main-process API/SSE owns every saved setting. */
 window.LvxLiveSettings = class {
-  constructor({ onChange, onModel, onListen, getModel, onDjPreview = () => {}, onDjChange = () => {}, onDjNotice = () => {}, onDjPending = () => {} }) {
-    this.onChange = onChange; this.onModel = onModel; this.onListen = onListen; this.getModel = getModel;
+  constructor({ onChange, onModel, onModelStateChange = () => {}, onListen, getModel, onDjPreview = () => {}, onDjChange = () => {}, onDjNotice = () => {}, onDjPending = () => {} }) {
+    this.onChange = onChange; this.onModel = onModel; this.onModelStateChange = onModelStateChange; this.onListen = onListen; this.getModel = getModel;
     this.onDjPreview = onDjPreview; this.onDjChange = onDjChange; this.onDjNotice = onDjNotice; this.onDjPending = onDjPending;
     this.dialog = document.createElement('dialog');
     this.dialog.className = 'lvx-settings';
@@ -125,7 +125,7 @@ window.LvxLiveSettings = class {
     this.find('.lvx-feed-url').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); void this.addFeed(); } });
     this.find('.lvx-voice-download').addEventListener('click', () => void this.voiceAction('download'));
     this.find('.lvx-voice-pause').addEventListener('click', () => void this.voiceAction('pause'));
-    this.dialog.addEventListener('close', () => { this.stopVoicePoll(); this.stopDjPoll(); });
+    this.dialog.addEventListener('close', () => { this.stopVoicePoll(); this.stopDjPoll(); this.onModelStateChange(); });
     for (const [name, action] of Object.entries({ download:'setupDownload', choose:'setupChoose', pause:'setupPause', retry:'setupRetry', continue:'setupContinue' })) {
       this.find(`.lvx-model-${name}`).addEventListener('click', () => { if (name === 'continue') this.dialog.close(); this.modelValues?.[action](); });
     }
@@ -173,6 +173,7 @@ window.LvxLiveSettings = class {
     this.find('#lvx-settings-heading').textContent = page === 'live' ? 'LVX Live stations' : page === 'music' ? 'Music setup' : page === 'voice' ? 'News' : page === 'dj' ? 'DJs' : 'Settings';
     this.error('');
     if (page === 'music') this.updateModel(this.getModel());
+    this.onModelStateChange();
     if (page === 'voice') this.startVoicePoll(); else this.stopVoicePoll();
     if (page === 'dj') this.startDjPoll(); else this.stopDjPoll();
     this.dialog.scrollTop = 0;

@@ -13,6 +13,11 @@ contextBridge.exposeInMainWorld('LvxMini', {
     ipcRenderer.on('radio:menu-visuals', listener);
     return () => ipcRenderer.removeListener('radio:menu-visuals', listener);
   },
+  onVisible: (callback) => {
+    const listener = (_event, visible) => callback(visible === true);
+    ipcRenderer.on('radio:menu-visible', listener);
+    return () => ipcRenderer.removeListener('radio:menu-visible', listener);
+  },
   onState: (callback) => {
     const listener = (_event, state) => callback(state);
     ipcRenderer.on('radio:menu-state', listener);
