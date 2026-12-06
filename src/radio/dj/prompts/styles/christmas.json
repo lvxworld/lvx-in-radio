@@ -1,7 +1,7 @@
 {
   "id": "christmas",
   "family": true,
-  "names": ["Santa", "Mrs", "Claus", "North", "Pole", "Rudolph", "Christmas", "Snow", "Globe"],
+  "names": ["Santa", "Claus", "North", "Pole", "Rudolph", "Christmas", "Snow", "Globe"],
   "familyRules": [
     "gentle, inclusive greetings",
     "no promises of gifts",

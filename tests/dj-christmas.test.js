@@ -14,7 +14,7 @@ import { stationDjChoices } from '../src/ui/assets/dj-flow.js';
 import { DjDesk, validateDjLine } from '../src/radio/dj/dj-desk.js';
 import { coHostFor, validateDuo } from '../src/radio/dj/dj-duo.js';
 import { familySafe } from '../src/radio/dj/family.js';
-import { DJ_IDS, stationDj, styleFor } from '../src/radio/dj/dj-style.js';
+import { DJ_IDS, stationCoHostChoice, stationDj, styleFor } from '../src/radio/dj/dj-style.js';
 import { buildDjWriterRequest, loadDjPrompts } from '../src/radio/dj/prompts.js';
 import { previewPromptHash } from '../src/radio/dj/dj-preview.js';
 
@@ -91,27 +91,38 @@ http.createServer(async (req, res) => {
   return { desk, engine, produce, requests, headlineReads: () => headlineReads };
 }
 
-test('Christmas gets Santa and Mrs. Claus by default, preserves No DJ, and leaves DJs off', async t => {
+test('Christmas gets Santa by default, pairs him with an existing host, preserves No DJ, and leaves DJs off', async t => {
   const f = await fixture(t);
+  const prompts = await loadDjPrompts();
   assert.equal(styleFor(christmas), 'christmas');
-  assert.ok(DJ_IDS.includes('santa') && DJ_IDS.includes('mrs-claus'));
+  assert.ok(DJ_IDS.includes('santa'));
   assert.deepEqual(stationDj({ config: christmas }), { dj: 'santa', djChosen: false });
-  assert.deepEqual(f.desk.coHost('santa', 'christmas'), { coHost: 'mrs-claus', coHostChosen: false });
-  assert.equal(f.desk.coHost('mrs-claus', 'christmas').coHost, 'santa');
+  const auto = f.desk.coHost('santa', 'christmas');
+  const partner = prompts.djs.find(dj => dj.id === auto.coHost);
+  assert.equal(auto.coHostChosen, false);
+  assert.equal(partner.gender, 'woman');
+  assert.equal(partner.onlyFor, undefined, 'Santa pairs with an existing host');
+  assert.deepEqual(f.desk.coHost('santa', 'christmas', 'vivian'), { coHost: 'vivian', coHostChosen: true });
   assert.deepEqual(stationDj({ config: christmas, dj: { id: null } }), { dj: null, djChosen: true });
   assert.equal(f.desk.snapshot().enabled, false);
   assert.equal(f.engine.requests.length, 0);
 });
 
-test('seasonal partners take priority and never become automatic co-hosts on ordinary styles', async () => {
+test('an onlyFor host is never an automatic co-host outside its own style', async () => {
   const { djs } = await loadDjPrompts();
-  const santa = djs.find(dj => dj.id === 'santa');
-  assert.equal(coHostFor(djs, santa, 'christmas')?.id, 'mrs-claus');
-  for (const dj of djs.filter(dj => !dj.onlyFor)) {
+  for (const dj of djs) {
     for (const style of ['pop', 'relax', 'rock', 'edm', 'generic']) {
-      assert.ok(!coHostFor(djs, dj, style)?.onlyFor);
+      assert.ok(!coHostFor(djs, dj, style)?.onlyFor, `${dj.id} on ${style}`);
     }
   }
+  const santa = djs.find(dj => dj.id === 'santa');
+  const coHost = coHostFor(djs, santa, 'christmas');
+  assert.ok(coHost && coHost.id !== 'santa' && !coHost.onlyFor);
+});
+
+test('a saved station naming a host that no longer exists still tunes to the default', () => {
+  assert.deepEqual(stationDj({ config: christmas, dj: { id: 'host-that-is-gone' } }), { dj: 'santa', djChosen: false });
+  assert.equal(stationCoHostChoice({ config: christmas, coHost: { id: 'host-that-is-gone' } }), undefined);
 });
 
 test('Christmas writer brief includes every family rule in solo and duo requests', async t => {
@@ -142,7 +153,7 @@ test('friendly Christmas DJ lines pass without triggering instruction or brand f
   for (const text of [
     'Here we go, a cozy one for the whole family.',
     'Turn the lights down low and let the snow fall.',
-    'Mrs. Claus, put the kettle on, this one is lovely.',
+    'Santa, put the kettle on, this one is lovely.',
     'Let us go gently into the next song, Paper Stars.',
     'Apple pie and cocoa weather, everyone.',
     'What a present this melody is.',
@@ -151,7 +162,7 @@ test('friendly Christmas DJ lines pass without triggering instruction or brand f
     'Turn up the cozy feeling, or turn off the imaginary alarm clock.',
     'Turn on a little festive sparkle in this story.',
     'Tell me, is our imaginary snowman wearing two scarves?',
-    'Tell us a cozy Christmas story, Mrs. Claus.',
+    'Tell us a cozy Christmas story, Santa.',
     'Our imaginary snowman minds a tiny clock shop.',
     'You need to hear how gently this little melody glows.',
   ]) assert.equal(familySafe(text), true, text);
@@ -181,16 +192,18 @@ test('seasonal proper names are allowed mid-sentence only when supplied to duo v
   assert.equal(validateDuo(parsed, { ...check, names: prompts.styles.find(style => style.id === 'christmas').names }), true);
 });
 
-test('Santa and Mrs. Claus voice turns use their own instructions, with no headline insertion', async t => {
+test('Santa and his co-host voice turns use their own instructions, with no headline insertion', async t => {
   const f = await fixture(t);
   const line = await f.produce();
   const prompts = await loadDjPrompts();
+  const style = prompts.styles.find(style => style.id === 'christmas');
+  const coHost = f.desk.coHost('santa', 'christmas').coHost;
   assert.equal(line.source, 'llm');
-  assert.deepEqual(line.turns.map(turn => turn.djId), ['santa', 'mrs-claus']);
+  assert.deepEqual(line.turns.map(turn => turn.djId), ['santa', coHost]);
   assert.equal(f.headlineReads(), 0);
-  for (const [i, id] of ['santa', 'mrs-claus'].entries()) {
+  for (const [i, id] of ['santa', coHost].entries()) {
     const dj = prompts.djs.find(dj => dj.id === id);
-    assert.equal(f.engine.requests[i].request.options.instruct, dj.instruct);
+    assert.equal(f.engine.requests[i].request.options.instruct, dj.instruct ?? style.instruct);
     assert.equal(f.engine.requests[i].request.options.speaker, dj.speaker);
     assert.equal(f.engine.requests[i].options.model, 'qwen3tts');
   }
@@ -256,7 +269,7 @@ test('missing or unsafe Christmas fallback banks stay silent rather than using g
 test('Christmas cache separates Santa from Ryan and includes the host voice instruction', async t => {
   const santa = await fixture(t, { memory: 11 });
   const santaLine = await santa.produce();
-  const ryan = await fixture(t, { memory: 11, djId: 'ryan', coHostChoice: 'mrs-claus' });
+  const ryan = await fixture(t, { memory: 11, djId: 'ryan', coHostChoice: 'serena' });
   assert.notEqual((await ryan.produce()).audioId, santaLine.audioId);
   const prompts = await loadDjPrompts();
   const dj = prompts.djs.find(dj => dj.id === 'santa');
@@ -269,7 +282,9 @@ test('Christmas cache separates Santa from Ryan and includes the host voice inst
 test('seasonal live previews use each host instruction while bundled renders are deferred', async t => {
   const f = await fixture(t);
   const prompts = await loadDjPrompts();
-  for (const id of ['santa', 'mrs-claus']) {
+  const seasonal = prompts.djs.filter(dj => dj.onlyFor?.includes('christmas')).map(dj => dj.id);
+  assert.deepEqual(seasonal, ['santa']);
+  for (const id of seasonal) {
     await f.desk.preview({ djId: id, style: 'christmas' });
     const until = Date.now() + 2000;
     while (f.desk.snapshot().preview?.status !== 'ready') {
@@ -285,9 +300,9 @@ test('seasonal live previews use each host instruction while bundled renders are
 test('picker and server exclude seasonal hosts on ordinary stations, including co-host choices', async t => {
   const prompts = await loadDjPrompts();
   for (const style of ['pop', 'generic']) {
-    assert.ok(stationDjChoices(prompts.djs, style).every(dj => !['santa', 'mrs-claus'].includes(dj.id)));
+    assert.ok(stationDjChoices(prompts.djs, style).every(dj => dj.id !== 'santa'));
   }
-  for (const id of ['santa', 'mrs-claus', 'ryan']) assert.ok(stationDjChoices(prompts.djs, 'christmas').some(dj => dj.id === id));
+  for (const id of ['santa', 'ryan']) assert.ok(stationDjChoices(prompts.djs, 'christmas').some(dj => dj.id === id));
   const root = await mkdtemp(join(tmpdir(), 'lvx-dj-guard-'));
   const library = new Library(join(root, 'library')); await library.load();
   const stations = new StationStore(join(root, 'stations.json'));
@@ -295,11 +310,13 @@ test('picker and server exclude seasonal hosts on ordinary stations, including c
   const xmas = await stations.open(christmas, {});
   const radio = new RadioStation({ stations, library, engine: { async stop() {} } });
   t.after(async () => { await radio.close(); await rm(root, { recursive: true, force: true }); });
-  for (const id of ['santa', 'mrs-claus']) for (const role of ['dj', 'coHost']) {
-    await assert.rejects(radio.setDj(ordinary.id, id, role), { name: 'RangeError', message: 'This host is only on Christmas stations' });
+  for (const role of ['dj', 'coHost']) {
+    await assert.rejects(radio.setDj(ordinary.id, 'santa', role), { name: 'RangeError', message: 'This host is only on Christmas stations' });
   }
   await radio.setDj(xmas.id, 'santa');
   assert.equal(stationDj(stations.get(xmas.id)).dj, 'santa');
+  await radio.setDj(xmas.id, 'serena', 'coHost');
+  assert.deepEqual(stations.get(xmas.id).coHost, { id: 'serena' });
   await radio.setDj(xmas.id, null);
   assert.equal(stationDj(stations.get(xmas.id)).dj, null);
 });
