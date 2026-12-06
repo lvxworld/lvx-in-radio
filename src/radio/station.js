@@ -8,6 +8,7 @@ import { scoreFromPlan } from './instrumental.js';
 import { bucketFor } from './library.js';
 import { buildStyle, validateConfig } from './style.js';
 import { DJ_IDS, stationCoHostChoice, stationDj, styleFor } from './dj/dj-style.js';
+import { CHRISTMAS_TITLES, isChristmas } from '../ui/assets/christmas.js';
 
 const SEMANTIC_FRAMES_PER_SECOND = 25;
 const MIN_TRACK_SECONDS = 60;
@@ -216,7 +217,7 @@ export class RadioStation extends EventEmitter {
       station,
       config,
       seed: config.seed ?? randomInt(MAX_SEED),
-      title: TITLES[this.#library.size % TITLES.length],
+      title: this.#titleFor(config, this.#library.size),
       status: 'waiting',
       startedAt: null,
       estimateSec: this.#estimateFor(config),
@@ -702,12 +703,17 @@ export class RadioStation extends EventEmitter {
     });
   }
 
+  #titleFor(config, n) {
+    const titles = isChristmas(config) ? CHRISTMAS_TITLES : TITLES;
+    return titles[n % titles.length];
+  }
+
   #queueNewSong(session) {
     session.newSongs += 1;
     session.tracks.push({
       id: randomUUID(),
       seed: session.seed + session.newSongs - 1,
-      title: TITLES[(this.#library.size + session.newSongs - 1) % TITLES.length],
+      title: this.#titleFor(session.config, this.#library.size + session.newSongs - 1),
       status: 'queued',
       source: 'new',
       generation: session.config,
