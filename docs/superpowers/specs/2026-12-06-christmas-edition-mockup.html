@@ -148,7 +148,7 @@ svg.dial { display:block; width:100%; max-width:360px; margin:6px auto 0; aspect
   </div>
 </div>
 <div class="states"><div class="xmas-btn off" data-ornament></div><span>OFF: Create is as today, nine scenarios on the wheel.</span><div class="xmas-btn on" data-ornament></div><span>ON: the Christmas sound is set, the wheel and the DNA rest under the seal, snow falls.</span></div>
-<p class="legend">Testi provvisori, per famiglie. Christmas non è più sulla ruota: è il tasto XMAS (come VOCALS, rosso, scritta bianca) in alto a destra nel box Scenario, ON/OFF. Acceso, al centro della ruota c'è solo XMAS con il cappello dritto sopra; sotto il tasto solo XMAS, lo stato si legge dal colore.</p>
+<p class="legend">Testi provvisori, per famiglie. Christmas non è più sulla ruota: è il tasto XMAS (come VOCALS, rosso, scritta bianca) in alto a destra nel box Scenario, ON/OFF. Acceso, al centro della ruota c'è solo il cappello, dritto e centrato; sotto il tasto solo XMAS, lo stato si legge dal colore.</p>
 
 <svg width="0" height="0" style="position:absolute">
 <defs>
@@ -194,9 +194,8 @@ document.querySelectorAll('[data-ornament]').forEach(b=>{b.innerHTML=`<button cl
   SC.forEach(([n,c],k)=>{const a=-Math.PI/2+k/9*Math.PI*2,r=146;txt(rest,cx+Math.cos(a)*r,cy+Math.sin(a)*r+4,n,Object.assign({'font-size':10.5,'letter-spacing':'1.6',fill:c},mono))});
   const glow=el('radialGradient',{id:'cglow'},svg);el('stop',{offset:0,'stop-color':'#3a1a14'},glow);el('stop',{offset:1,'stop-color':'#120e0b'},glow);
   el('circle',{cx,cy,r:80,fill:'url(#cglow)',stroke:'#c0473d','stroke-opacity':.75,'stroke-width':1.2},svg);
-  txt(svg,cx+4,cy+34,'XMAS',Object.assign({'font-size':28,'font-weight':500,'letter-spacing':'8',fill:'#fff6e8'},mono));
-  // The hat sits centred on the top of the centre disc while XMAS is on.
-  const w=96,by=cy-12;el('image',{href:'../../../src/ui/assets/christmas/santa-hat.png',x:cx-w/2,y:by-w*.66,width:w,height:w,transform:`rotate(22 ${cx} ${by})`,style:'filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))'},svg);
+  // While XMAS is on the centre disc holds only the hat, upright and centred.
+  const w=128;el('image',{href:'../../../src/ui/assets/christmas/santa-hat.png',x:cx-w/2,y:cy-w/2,width:w,height:w,transform:`rotate(22 ${cx} ${cy})`,style:'filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))'},svg);
 })();
 
 /* ---------- frozen DNA dial ---------- */
