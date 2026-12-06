@@ -29,6 +29,17 @@
       "text": "Welcome to LVX in Radio. Here is a quick voice check before we get back to the music. I promise this introduction is shorter than the settings menu."
     },
     {
+      "djId": "mrs-claus",
+      "styleId": "christmas",
+      "file": "mrs-claus.mp3",
+      "sizeBytes": 90240,
+      "durationSec": 11.2,
+      "sha256": "4068ba010e24a01a76604436aab1819a1d8826ec84d5e15dee07e311bf82fc30",
+      "promptHash": "dd312378f437ab9e3a5e5e325da247b56ce74e9a358cdaecf2389cfec244acb2",
+      "voiceVersion": "qwen3tts-customvoice-0c0e3051",
+      "text": "Welcome to LVX in Radio. Here is a quick voice check before we get back to the music. I promise this introduction is shorter than the settings menu."
+    },
+    {
       "djId": "ryan",
       "styleId": "edm",
       "file": "ryan.mp3",
@@ -36,6 +47,17 @@
       "durationSec": 9.6,
       "sha256": "76c2e7fbb44ec66b2db1d1ab88efab165f79d6385665bb2747148afcd5a2ee80",
       "promptHash": "3e687cb07f8759e74da439127cc93abc9fc7881dcd7b529c333f782fe344bde8",
+      "voiceVersion": "qwen3tts-customvoice-0c0e3051",
+      "text": "Welcome to LVX in Radio. Here is a quick voice check before we get back to the music. I promise this introduction is shorter than the settings menu."
+    },
+    {
+      "djId": "santa",
+      "styleId": "christmas",
+      "file": "santa.mp3",
+      "sizeBytes": 72960,
+      "durationSec": 9.04,
+      "sha256": "c3a6a6cdbb352982586b37118b9d76a6d8d24c67a2a5fdf616986fe997cbe244",
+      "promptHash": "8d22ea45da7f8a2038549818642f1bf2daf719d8ba23b7954d332ddda001ba0b",
       "voiceVersion": "qwen3tts-customvoice-0c0e3051",
       "text": "Welcome to LVX in Radio. Here is a quick voice check before we get back to the music. I promise this introduction is shorter than the settings menu."
     },
