@@ -1,4 +1,5 @@
 import * as LvxGeneration from '../src/ui/assets/generation-control.js';
+import * as LvxChristmas from '../src/ui/assets/christmas.js';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import test from 'node:test';
@@ -7,13 +8,14 @@ import vm from 'node:vm';
 const html = await readFile(new URL('../src/ui/index.html', import.meta.url), 'utf8');
 const source = html.match(/<script type="text\/x-dc"[^>]*>([\s\S]*?)<\/script>/)[1];
 
-function radioView() {
+function radioView({ storage = new Map() } = {}) {
   const requests = [];
   const context = vm.createContext({
     setTimeout, clearTimeout,
+    localStorage: { getItem: key => storage.get(key) ?? null, setItem: (key, value) => storage.set(key, String(value)) },
     React: { createRef: () => ({ current: null }) },
     DCLogic: class { props = {}; },
-    window: { LvxGeneration, LvxRadio: { generateNow: async id => { requests.push(id); } } },
+    window: { LvxGeneration, LvxChristmas, LvxRadio: { generateNow: async id => { requests.push(id); } } },
   });
   vm.runInContext(source + ';globalThis.component = new Component()', context);
   const component = context.component;
@@ -26,7 +28,7 @@ function radioView() {
     ],
   };
   component.stationSession = () => session;
-  return { component, session, requests, api: context.window.LvxRadio, renderer: context.window };
+  return { component, session, requests, api: context.window.LvxRadio, renderer: context.window, storage };
 }
 
 test('the queue text action generates its own song and disappears once requested', async () => {
@@ -224,6 +226,171 @@ test('mini-player generation state follows the current station and toggles the e
   assert.equal(component.trayStateNow().generationAvailable, false);
   component.toggleGeneration();
   assert.deepEqual(changes, [false, true]);
+});
+
+const plain = value => JSON.parse(JSON.stringify(value));
+const christmasOpenedKey = 'lvx.christmas2026.opened';
+
+function christmasView(options = {}) {
+  const view = radioView({ storage: options.storage ?? new Map([[christmasOpenedKey, '1']]) });
+  const c = view.component;
+  c.setState = (patch, done) => { Object.assign(c.state, typeof patch === 'function' ? patch(c.state) : patch); done?.(); };
+  for (const method of ['toastMsg', 'initAudio', 'tickSnd', 'blip', 'syncNews', 'syncDj', 'signalChime', 'refreshCode']) c[method] = () => {};
+  Object.assign(c.state, { setupRequired: false, setupOpen: false, screen: 'create', season: { christmas: { active: true } } });
+  c.booted = true;
+  c.stationSeed = 7;
+  return view;
+}
+
+function seasonSnapshot(active) {
+  return { stations: [], tracks: [], stationId: null, season: { christmas: { active, endsAt: '2026-12-26T00:00:00.000Z' } } };
+}
+
+test('Christmas scenario resets all fixed controls while keeping the vocal choice', () => {
+  for (const instrumental of [false, true]) {
+    const { component: c } = christmasView();
+    Object.assign(c.state, { instrumental, describe: true, prompt: 'Other words', dark: 90, voice: false, flavors: ['metal-fire'], hint: 'Rock', bpmShift: 12, stationLabel: 'Other name', custom: true });
+    c.applyScenario(9);
+    assert.equal(c.state.scen, 9); assert.equal(c.state.curS, 9);
+    assert.deepEqual(plain(c.state.sel), { Jazz: 45, Pop: 35, Classical: 20 });
+    assert.equal(c.state.energy, 45); assert.equal(c.bpm(), 100);
+    assert.equal(c.state.dark, 20); assert.equal(c.state.voice, true);
+    assert.deepEqual(plain(c.state.flavors), []); assert.equal(c.state.hint, undefined);
+    assert.equal(c.state.describe, false); assert.equal(c.state.custom, false);
+    assert.equal(c.state.instrumental, instrumental); assert.equal(c.state.stationLabel, '');
+    assert.equal(c.state.prompt, LvxChristmas.CHRISTMAS.tag);
+    assert.equal(c.baseName(), instrumental ? LvxChristmas.CHRISTMAS.stInstrumental : LvxChristmas.CHRISTMAS.st);
+  }
+});
+
+test('Christmas ignores DNA, energy, word, name and tuning edits while vocals remain live', () => {
+  const { component: c } = christmasView(); c.applyScenario(9);
+  const before = plain(c.generationSnapshot());
+  const view = c.renderVals();
+  c.toggleGenre(0); c.setMixPercent('Jazz', 100); c.setEnergy(99);
+  c.wheelDown({}); c.enDown({});
+  c.macKnobKey('genre', { key: 'ArrowRight', preventDefault() {} });
+  c.macKnobKey('energy', { key: 'ArrowUp', preventDefault() {} });
+  view.onEnergy({ target: { value: 99 } }); view.onPrompt({ target: { value: 'Leaked words' } });
+  view.onStationLabel({ target: { value: 'Leaked name' } }); view.toggleWords();
+  c.onGameAnswer({ type: 'color', delta: 20 });
+  assert.deepEqual(plain(c.generationSnapshot()), before);
+  assert.equal(c.state.describe, false); assert.equal(c.state.stationLabel, '');
+  assert.ok(c.dnaPanelRows().every(row => row.disabled));
+  assert.equal(c.wDown, undefined); assert.equal(c.eDown, undefined);
+  c.toggleVocals();
+  assert.equal(c.state.instrumental, true);
+  assert.equal(c.baseName(), LvxChristmas.CHRISTMAS.stInstrumental);
+  c.applyScenario(1); c.setEnergy(60); c.toggleGenre(0);
+  assert.equal(c.state.energy, 60); assert.ok(c.state.sel.Pop > 0);
+});
+
+test('Christmas generation and station identity always come from the shared canonical definition', () => {
+  const { component: c } = christmasView(); c.applyScenario(9);
+  for (const instrumental of [false, true]) {
+    Object.assign(c.state, { instrumental, sel: { Metal: 100 }, energy: 99, dark: 99, voice: false, describe: true, prompt: 'Leaked words', flavors: ['metal-fire'], hint: 'Rock', stationLabel: 'Leaked name' });
+    assert.deepEqual(plain(c.generationSnapshot()), LvxChristmas.canonicalChristmas({ seed: 7, instrumental }));
+    assert.deepEqual(plain(c.stationIdentity()), { name: instrumental ? LvxChristmas.CHRISTMAS.stInstrumental : LvxChristmas.CHRISTMAS.st, quote: LvxChristmas.CHRISTMAS.tag });
+  }
+});
+
+test('Tune in on Christmas prepares directly without opening questions or resetting the recipe', () => {
+  const { component: c, api } = christmasView(); c.applyScenario(9);
+  const prepared = []; api.prepare = async (config, identity) => { prepared.push({ config: plain(config), identity: plain(identity) }); };
+  c.state.sharedSeed = 123;
+  c.accendi();
+  assert.equal(prepared.length, 1); assert.equal(c.state.screen, 'air');
+  assert.deepEqual(prepared[0].config, LvxChristmas.canonicalChristmas({ seed: 123 }));
+  assert.equal(c.askBackup, undefined);
+});
+
+test('saved Christmas stations and codes restore after cutoff with their mode and seed intact', () => {
+  const { component: c } = christmasView(); c.state.season.christmas.active = false;
+  const config = LvxChristmas.canonicalChristmas({ seed: 123, instrumental: true });
+  c.restoreSettings(config);
+  assert.equal(c.state.scen, 9); assert.equal(c.isXmas(), true); assert.equal(c.xmasFestive(), false);
+  assert.equal(c.bpm(), 100); assert.equal(c.state.describe, false);
+  c.applyCode(config);
+  assert.equal(c.state.scen, 9); assert.equal(c.state.sharedSeed, 123);
+  assert.deepEqual(plain(c.generationSnapshot()), config);
+  assert.doesNotThrow(() => c.renderVals());
+});
+
+test('a tampered Christmas code is refused before canonical draft generation can hide the edited DNA', () => {
+  const { component: c } = christmasView();
+  assert.throws(() => c.applyCode({ ...LvxChristmas.canonicalChristmas({ seed: 7 }), mix: { Pop: 100 } }), /Christmas has a fixed sound/);
+  assert.equal(c.state.scen, 0);
+});
+
+test('a season snapshot changing the dial count preserves an existing ordinary scenario', () => {
+  const { component: c } = christmasView(); c.state.season.christmas.active = false;
+  c.applyScenario(8); assert.equal(c.curScIdx(), 8);
+  c.applySnapshot(seasonSnapshot(true)); assert.equal(c.state.scen, 8); assert.equal(c.curScIdx(), 8);
+  c.applySnapshot(seasonSnapshot(false)); assert.equal(c.state.scen, 8); assert.equal(c.curScIdx(), 8);
+});
+
+test('the server cutoff restores the previous draft scenario and preserves on-air playback', () => {
+  const { component: c, session } = christmasView();
+  c.applyScenario(1); c.applyScenario(9);
+  c.state.playing = true; c.state.hasPlayed = true;
+  c.applySnapshot(seasonSnapshot(false));
+  assert.equal(c.state.season.christmas.active, false);
+  assert.equal(c.state.scen, 1); assert.equal(c.state.playing, true); assert.equal(c.stationSession(), session);
+  assert.equal(c.selectableScenarios().length, 9);
+  assert.doesNotThrow(() => c.renderVals());
+});
+
+test('cutoff waits for a draft pointer drag to end before leaving Christmas', () => {
+  for (const [field, release] of [['sDown', 'scUp'], ['wDown', 'wheelUp'], ['eDown', 'enUp']]) {
+    const { component: c } = christmasView(); c.applyScenario(2); c.applyScenario(9); c[field] = true;
+    c.applySnapshot(seasonSnapshot(false));
+    assert.equal(c.state.scen, 9, field); assert.equal(c.xmasFestive(), false);
+    c[release]();
+    assert.equal(c.state.scen, 2, field); assert.equal(c.selectableScenarios().length, 9);
+  }
+});
+
+test('cutoff while On air does not change a saved Christmas station or its generation config', () => {
+  const { component: c } = christmasView(); c.applyScenario(9); c.state.screen = 'air';
+  const before = plain(c.generationSnapshot()); c.applySnapshot(seasonSnapshot(false));
+  assert.equal(c.state.scen, 9); assert.deepEqual(plain(c.generationSnapshot()), before);
+});
+
+test('the first actual Create visit selects Christmas once per local-storage flag', () => {
+  const storage = new Map();
+  const { component: c } = christmasView({ storage }); c.state.screen = 'air';
+  c.applySnapshot(seasonSnapshot(true)); assert.equal(c.state.scen, 0); assert.equal(storage.has(christmasOpenedKey), false);
+  c.renderVals().toCreate();
+  assert.equal(c.state.scen, 9); assert.equal(storage.get(christmasOpenedKey), '1');
+  c.applyScenario(1); c.state.screen = 'air'; c.renderVals().toCreate(); assert.equal(c.state.scen, 1);
+  const next = christmasView({ storage }).component; next.renderVals().toCreate(); assert.equal(next.state.scen, 0);
+});
+
+test('the first Create visit can wait for the initial season snapshot without reopening later', () => {
+  const storage = new Map(); const { component: c } = christmasView({ storage });
+  delete c.state.season; c.renderVals().toCreate(); assert.equal(c.state.scen, 0);
+  c.applySnapshot(seasonSnapshot(true)); assert.equal(c.state.scen, 9); assert.equal(storage.get(christmasOpenedKey), '1');
+});
+
+test('available scenarios drive the keyboard, dial position, footer and counter around the cutoff', () => {
+  const { component: c } = christmasView();
+  assert.equal(c.selectableScenarios().length, 10); c.applyScenario(9);
+  assert.equal(c.renderVals().scCode, '10/10 · XMAS'); assert.match(c.renderVals().macFooter, /^10 SCENARIOS/);
+  c.state.season.christmas.active = false;
+  assert.equal(c.selectableScenarios().length, 10);
+  c.macKnobKey('scenario', { key: 'ArrowRight', preventDefault() {} });
+  assert.equal(c.state.scen, 0); assert.equal(c.selectableScenarios().length, 9);
+  c.macKnobKey('scenario', { key: 'ArrowLeft', preventDefault() {} });
+  assert.equal(c.state.scen, 8); assert.equal(c.curScIdx(), 8);
+  assert.equal(c.renderVals().scCode, '09/09 · ODYSSEY'); assert.match(c.renderVals().macFooter, /^9 SCENARIOS/);
+  c.scA = -9 * Math.PI * 2 / 9; assert.equal(c.curScIdx(), 0);
+});
+
+test('Christmas DJ inference uses the saved config and keeps renderVals safe before season arrives', () => {
+  const { component: c } = christmasView(); delete c.state.season;
+  assert.equal(c.djStyleFor({ config: LvxChristmas.canonicalChristmas() }), 'christmas');
+  assert.doesNotThrow(() => c.renderVals());
+  c.restoreSettings(LvxChristmas.canonicalChristmas()); assert.doesNotThrow(() => c.renderVals());
 });
 
 test('the mini generation dial receives the same action, hints and progress as On air', () => {
