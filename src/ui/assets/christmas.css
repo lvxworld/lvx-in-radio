@@ -4,6 +4,14 @@
 
 .xmas-frozen { opacity:.34; filter:saturate(.55) blur(.2px); pointer-events:none; }
 
+/* Integration hooks preserve the existing three-column layout and dial hit areas. */
+.mac-window > .xmas-snow:not([hidden]) ~ .window-content { z-index:1; }
+.mac-window > .xmas-snow:not([hidden]) ~ .window-footer { position:relative; z-index:1; }
+.xmas-hat { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; }
+.xmas-dna-stage { position:relative; }
+.xmas-quote { align-self:start; min-height:150px; margin:0; padding:14px 16px; border:1px solid #2a231b; border-radius:18px; background:#14100dcc; color:#d8ccb7; font:400 14px/1.55 'Space Grotesk',sans-serif; }
+.xmas-quote em { display:block; margin-top:10px; color:#8a6f5a; font:500 9.5px/1.6 'JetBrains Mono',monospace; letter-spacing:.18em; }
+
 /* the seal: a brushed gunmetal plaque in a silver bezel, as the owner's reference */
 .xmas-seal { position:absolute; left:50%; top:330px; z-index:3; transform:translate(-50%,-50%) rotate(-4deg); width:296px; text-align:center; padding:18px 22px 17px; border-radius:18px;
   border:5px solid transparent;

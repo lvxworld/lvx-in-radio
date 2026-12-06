@@ -13,6 +13,11 @@ export const CHRISTMAS = {
   stInstrumental: 'Snow Globe Instrumental',
   tag: 'Lights on the tree, cocoa in hand, everyone singing along.',
   energyLabel: 'Cozy and bright',
+  seal: {
+    rib: 'SET FOR CHRISTMAS',
+    big: 'The sound is ready',
+    small: 'Warm swing, piano and bells for the whole family. Just tune in.',
+  },
 };
 
 export const CHRISTMAS_STYLE_SUNG = 'English, instrumental, Christmas swing pop, 100 BPM, piano, warm upright bass, brushed drums, gentle strings, light sleigh bells, clear gentle lead vocal, joyful, cozy, playful, memorable melodic lead, gentle uplifting build, resolved outro, warm live band mix';

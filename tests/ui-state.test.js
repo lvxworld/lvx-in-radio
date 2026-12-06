@@ -393,6 +393,55 @@ test('Christmas DJ inference uses the saved config and keeps renderVals safe bef
   c.restoreSettings(LvxChristmas.canonicalChristmas()); assert.doesNotThrow(() => c.renderVals());
 });
 
+test('Christmas decor bindings use shared seal and quote copy and keep saved stations sealed after cutoff', () => {
+  const { component: c } = christmasView(); c.applyScenario(9);
+  const view = c.renderVals();
+  assert.equal(view.isChristmas, true); assert.equal(view.notChristmas, false);
+  assert.equal(view.xmasFrozenClass, 'xmas-frozen'); assert.equal(view.xmasControlTabIndex, -1);
+  assert.equal(view.xmasSealRib, LvxChristmas.CHRISTMAS.seal.rib);
+  assert.equal(view.xmasSealBig, LvxChristmas.CHRISTMAS.seal.big);
+  assert.equal(view.xmasSealSmall, LvxChristmas.CHRISTMAS.seal.small);
+  assert.equal(view.xmasQuote, LvxChristmas.CHRISTMAS.tag);
+  assert.equal(view.xmasQuoteFooter, 'A FAMILY STATION · UNTIL 25 DECEMBER');
+  assert.equal(view.xmasSnowHidden, false);
+  c.state.season.christmas.active = false;
+  const saved = c.renderVals();
+  assert.equal(saved.isChristmas, true); assert.equal(saved.xmasFrozenClass, 'xmas-frozen');
+  assert.equal(saved.xmasQuoteFooter, 'A FAMILY STATION'); assert.equal(saved.xmasSnowHidden, true);
+  c.applyScenario(1);
+  assert.equal(c.renderVals().xmasFrozenClass, ''); assert.equal(c.renderVals().xmasControlTabIndex, 0);
+});
+
+test('Create snow follows screen, native visibility and menu-only state and is destroyed on leaving Christmas', () => {
+  const { component: c, renderer } = christmasView();
+  const pauses = [], mounts = [], unmounts = [];
+  let starts = 0, destroys = 0;
+  renderer.LvxChristmasDecor = {
+    startSnow: () => { starts++; return { setPaused: value => pauses.push(value), destroy: () => destroys++ }; },
+    mountSantaHat: (svg, options) => mounts.push({ svg, options }), unmountSantaHat: svg => unmounts.push(svg),
+    hollySvg: () => '<svg class="holly"></svg>',
+  };
+  const hat = {}, holly = { innerHTML: '' };
+  c.christmasSnowRef.current = {}; c.christmasHatRef.current = hat; c.christmasHollyRef.current = holly;
+  c.applyScenario(9); c.syncChristmasDecor();
+  assert.equal(c.renderVals().curName, 'Jazz', 'the frozen dial shows the fixed leading genre without easing through other styles');
+  assert.equal(starts, 1); assert.equal(pauses.at(-1), false); assert.equal(mounts.length, 1);
+  assert.deepEqual(plain(mounts[0].options), { x: 114, y: 108, width: 96, rotate: -14 });
+  assert.equal(holly.innerHTML, '<svg class="holly"></svg>');
+  c.syncChristmasDecor(); assert.equal(starts, 1); assert.equal(mounts.length, 1);
+  c.tick = () => {};
+  c.setWindowVisible(false); assert.equal(pauses.at(-1), true);
+  c.setWindowVisible(true); assert.equal(pauses.at(-1), false);
+  c.state.macHidden = true; c.syncChristmasDecor(); assert.equal(pauses.at(-1), true);
+  c.state.macHidden = false; c.state.miniPlayer = true; c.syncChristmasDecor(); assert.equal(pauses.at(-1), true);
+  c.state.miniPlayer = false; c.state.screen = 'air'; c.syncChristmasDecor(); assert.equal(pauses.at(-1), true);
+  c.state.screen = 'create'; c.syncChristmasDecor(); assert.equal(pauses.at(-1), false);
+  c.state.season.christmas.active = false; c.syncChristmasDecor();
+  assert.equal(pauses.at(-1), true); assert.equal(unmounts.at(-1), hat);
+  c.applyScenario(1); c.syncChristmasDecor(); assert.equal(destroys, 1);
+  c.syncChristmasDecor(); assert.equal(destroys, 1);
+});
+
 test('the mini generation dial receives the same action, hints and progress as On air', () => {
   const { component, session } = radioView();
   component.state.gpu = 42;

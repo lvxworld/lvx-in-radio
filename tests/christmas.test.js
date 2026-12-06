@@ -23,6 +23,11 @@ test('Christmas definition supplies the fixed station identity and sound', () =>
     st: 'Snow Globe', stInstrumental: 'Snow Globe Instrumental',
     tag: 'Lights on the tree, cocoa in hand, everyone singing along.',
     energyLabel: 'Cozy and bright',
+    seal: {
+      rib: 'SET FOR CHRISTMAS',
+      big: 'The sound is ready',
+      small: 'Warm swing, piano and bells for the whole family. Just tune in.',
+    },
   });
   assert.deepEqual(canonicalChristmas(), {
     mix: { Jazz: 45, Pop: 35, Classical: 20 },
