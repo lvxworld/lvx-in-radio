@@ -3,11 +3,14 @@
  * Example: LVX1~Pop50.Rock50~75~124~30~1~0~neon.raw~Jazz~k2jf9x~
  */
 
+import { CHRISTMAS_SCENARIO } from './christmas.js';
+
 const PREFIX = 'LVX1';
 const FIELD = '~';
 const ITEM = '.';
+const NEWER_VERSION_ERROR = 'This code needs a newer LVX in Radio';
 
-export const SCENARIOS = ['Have fun', 'Relax', 'Concentrate', 'Workout', 'Party', 'Road trip', 'Sleep', 'Romance', 'Get lost'];
+export const SCENARIOS = ['Have fun', 'Relax', 'Concentrate', 'Workout', 'Party', 'Road trip', 'Sleep', 'Romance', 'Get lost', CHRISTMAS_SCENARIO];
 
 export function encodeCode({ mix, energy, bpm, dark, melody, scenario, flavors = [], hint = '', seed, mood = '', instrumental = false }) {
   return [
@@ -46,7 +49,9 @@ export function decodeCode(text) {
   }
   const parsedSeed = parseInt(seed, 36);
   if (!Number.isSafeInteger(parsedSeed) || parsedSeed < 0) throw new Error('Not a Lux code');
-  const scenarioName = scenario === '' ? undefined : SCENARIOS[numberIn(scenario, 0, SCENARIOS.length - 1)];
+  const scenarioIndex = scenario === '' ? undefined : numberIn(scenario, 0, Infinity);
+  if (scenarioIndex >= SCENARIOS.length) throw new Error(NEWER_VERSION_ERROR);
+  const scenarioName = SCENARIOS[scenarioIndex];
   return {
     mix,
     energy: numberIn(energy, 0, 100),
@@ -91,7 +96,8 @@ export async function decodeShareCode(text) {
       await reader.cancel();
     }
     return decodeCode(await new Blob(chunks).text());
-  } catch {
+  } catch (error) {
+    if (error.message === NEWER_VERSION_ERROR) throw error;
     throw new Error('Not a Lux code');
   }
 }
