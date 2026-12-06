@@ -1,33 +1,35 @@
 /**
- * Christmas decorations for Create: the owner's Santa hat on the scenario dial,
- * the seal's silver holly, and a light snow canvas behind the window.
+ * Christmas decorations for Create: a static snowflake, the seal's silver holly,
+ * and a light snow canvas behind the window.
  */
 
-const NS = 'http://www.w3.org/2000/svg';
-const HAT_SRC = new URL('./christmas/santa-hat.png', import.meta.url).href;
 const FLAKES = 110;
 const BOKEH = 7;
 const FRAME_MS = 1000 / 30;
 const TAU = Math.PI * 2;
 
-/** One hat image, centred on (x, y). A second call replaces the first. */
-export function mountSantaHat(svg, { x, y, width, rotate = 0 }) {
-  unmountSantaHat(svg);
-  const half = width / 2;
-  const image = document.createElementNS(NS, 'image');
-  image.setAttribute('href', HAT_SRC);
-  image.setAttribute('x', -half);
-  image.setAttribute('y', -half);
-  image.setAttribute('width', width);
-  image.setAttribute('height', width);
-  image.setAttribute('transform', `translate(${x} ${y}) rotate(${rotate})`);
-  image.setAttribute('style', 'filter:drop-shadow(0 6px 9px rgba(0,0,0,.65))');
-  image.setAttribute('data-xmas-hat', '');
-  svg.appendChild(image);
-}
-
-export function unmountSantaHat(svg) {
-  for (const hat of svg.querySelectorAll('[data-xmas-hat]')) hat.remove();
+/** Static centre mark from the approved Create mockup. No frame or timer. */
+export function snowflakeSvg() {
+  const cx = 160, cy = 160;
+  const point = (angle, radius) => [cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius];
+  const line = (a, b, width) => `<line x1="${a[0]}" y1="${a[1]}" x2="${b[0]}" y2="${b[1]}" stroke="#f3ead9" stroke-width="${width}" stroke-linecap="round"/>`;
+  const parts = [];
+  for (let k = 0; k < 6; k += 1) {
+    const angle = -Math.PI / 2 + k * Math.PI / 3;
+    parts.push(line(point(angle, 10), point(angle, 50), 2));
+    for (const [radius, length] of [[24, 13], [36, 9]]) {
+      const origin = point(angle, radius);
+      for (const side of [-1, 1]) {
+        const branch = angle + side * Math.PI / 4;
+        parts.push(line(origin, [origin[0] + Math.cos(branch) * length, origin[1] + Math.sin(branch) * length], 1.5));
+      }
+    }
+    const tip = point(angle, 55);
+    parts.push(`<circle cx="${tip[0]}" cy="${tip[1]}" r="2.6" fill="#ff6a5c" style="filter:drop-shadow(0 0 4px rgba(255,96,80,.9))"/>`);
+  }
+  const hexagon = Array.from({ length: 6 }, (_, k) => point(-Math.PI / 2 + k * Math.PI / 3, 10).join(',')).join(' ');
+  parts.push(`<polygon points="${hexagon}" fill="none" stroke="#e0574b" stroke-width="1.6"/>`);
+  return `<svg class="snowflake" viewBox="0 0 320 320" aria-hidden="true">${parts.join('')}</svg>`;
 }
 
 /** The seal's three-leaf silver holly, gradients included so it stands alone. */

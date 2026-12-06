@@ -7,7 +7,36 @@
 /* Integration hooks preserve the existing three-column layout and dial hit areas. */
 .mac-window > .xmas-snow:not([hidden]) ~ .window-content { z-index:1; }
 .mac-window > .xmas-snow:not([hidden]) ~ .window-footer { position:relative; z-index:1; }
-.xmas-hat { position:absolute; inset:0; width:100%; height:100%; overflow:visible; pointer-events:none; }
+.xmas-flake, .xmas-flake svg { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.scenario-module { position:relative; }
+.scenario-module .console-dial[aria-disabled="true"] { cursor:default!important; }
+
+/* The owner's XMAS power key, independent of the resting scenario dial. */
+.xmas-btn { position:absolute; top:-8px; right:22px; display:flex; align-items:center; gap:10px; padding:5px 14px 5px 5px; border:1px solid #2a231b; border-radius:999px; background:#0f0c0aaa; z-index:4; }
+.xmas-key { position:relative; width:34px; height:34px; border-radius:50%; border:none; cursor:pointer; display:grid; place-items:center; transition:all .25s; }
+.xmas-key i { width:12px; height:12px; border-radius:50%; box-sizing:border-box; border:2px solid currentColor; border-top-color:transparent; }
+.xmas-key b { position:absolute; left:50%; top:9px; width:2px; height:8px; margin-left:-1px; border-radius:1px; background:currentColor; }
+.xmas-key:active { transform:scale(.88); }
+.xmas-key:focus-visible { outline:2px solid #f3ead9; outline-offset:6px; }
+.xmas-btn.on .xmas-key { background:radial-gradient(circle at 50% 4%, #ff9d8f 0, #e0362e 46%, #b51f1a 100%); color:#fff;
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.4),0 0 0 2px #121110,0 0 0 3px #e0362e,0 0 16px rgba(224,54,46,.6); }
+.xmas-btn.off .xmas-key { background:linear-gradient(180deg,#2c2926,#181614); color:#8a847b;
+  box-shadow:0 4px 10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.1),0 0 0 2px #121110,0 0 0 3px rgba(255,255,255,.08); }
+.xmas-btn .cap { font:500 9.5px/1 'JetBrains Mono',monospace; letter-spacing:.2em; }
+.xmas-btn.on .cap { color:#e0574b; }
+.xmas-btn.off .cap { color:#6f6a63; }
+
+/* Scoped to Create, so On air and the ordinary amber controls keep their finish. */
+.mac-window.xmas-on { --amber:#e0574b; --gold:#ec8d80; --key-hi:#ffd9d2; --key-mid:#e0362e; --key-lo:#9a1a16; --key-ink:#fff; --key-ring:#3a1715; }
+.mac-window.xmas-on .page-title__lvx,
+.mac-window.xmas-on .module-heading,
+.mac-window.xmas-on .energy-module .instrument-helper { color:var(--amber)!important; }
+.mac-window.xmas-on .vocals-control > button[aria-pressed="true"] { box-shadow:0 0 0 3px var(--key-ring),0 0 16px color-mix(in srgb,var(--key-mid) 35%,transparent)!important; }
+.mac-window.xmas-on .words-control > button { color:#8a4a44; border:1px solid #4a221e!important; }
+.mac-window.xmas-on .words-control > button > span:first-child { border-color:#8a4a44!important; border-top-color:transparent!important; }
+.mac-window.xmas-on .words-control > button > span:last-child { background:#8a4a44!important; }
+.mac-window.xmas-on .tune-trigger svg { stroke:var(--key-ink); }
+.mac-window.xmas-on .tune-trigger svg circle { fill:var(--key-ink); }
 .xmas-dna-stage { position:relative; }
 .xmas-quote { align-self:start; min-height:150px; margin:0; padding:14px 16px; border:1px solid #2a231b; border-radius:18px; background:#14100dcc; color:#d8ccb7; font:400 14px/1.55 'Space Grotesk',sans-serif; }
 .xmas-quote em { display:block; margin-top:10px; color:#8a6f5a; font:500 9.5px/1.6 'JetBrains Mono',monospace; letter-spacing:.18em; }
@@ -25,3 +54,9 @@
 .xmas-seal .small { font-size:12.5px; color:#ddd3c1; line-height:1.45; }
 .xmas-seal .rib, .xmas-seal .big, .xmas-seal .small { text-shadow:0 1px 0 #000b, 0 -1px 0 #ffffff0d; }
 .xmas-seal svg.holly { position:absolute; top:-30px; right:-22px; width:84px; height:58px; transform:rotate(6deg); filter:drop-shadow(0 3px 4px #000a); }
+
+/* Static handwritten aside, with the two strokes from the approved mockup. */
+.xmas-note { position:relative; display:inline-block; margin-left:14px; color:#e0574b; font:700 30px 'Bradley Hand','Noteworthy',cursive; transform:rotate(-3deg) translateY(-2px); white-space:nowrap; }
+.xmas-note .uline { position:absolute; left:-2px; right:-2px; bottom:-12px; width:calc(100% + 4px); height:14px; fill:none; stroke:#e0574b; stroke-width:2; stroke-linecap:round; }
+.mac-window.xmas-on .create-question { white-space:nowrap; }
+.xmas-note .tree { display:inline-block; width:24px; height:32px; margin-left:10px; vertical-align:-5px; fill:none; stroke:#4fae6e; stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round; }

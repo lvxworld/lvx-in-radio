@@ -1,41 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { hollySvg, mountSantaHat, startSnow, unmountSantaHat } from '../src/ui/assets/christmas-decor.js';
-
-class FakeNode {
-  constructor(name) {
-    this.name = name;
-    this.attributes = new Map();
-    this.children = [];
-    this.parent = null;
-  }
-
-  setAttribute(name, value) {
-    this.attributes.set(name, String(value));
-  }
-
-  getAttribute(name) {
-    return this.attributes.get(name) ?? null;
-  }
-
-  appendChild(child) {
-    child.parent = this;
-    this.children.push(child);
-    return child;
-  }
-
-  remove() {
-    const index = this.parent?.children.indexOf(this) ?? -1;
-    if (index >= 0) this.parent.children.splice(index, 1);
-    this.parent = null;
-  }
-
-  querySelectorAll(selector) {
-    const attribute = selector.replace(/[[\]]/g, '');
-    return this.children.filter((child) => child.attributes.has(attribute));
-  }
-}
+import { hollySvg, snowflakeSvg, startSnow } from '../src/ui/assets/christmas-decor.js';
 
 /** A DOM just big enough for the decor module, with frames counted by hand. */
 function fakeDom({ hidden = false, reducedMotion = false, width = 900, height = 600 } = {}) {
@@ -56,19 +22,18 @@ function fakeDom({ hidden = false, reducedMotion = false, width = 900, height = 
     fill() {},
     fillStyle: '',
   };
-  const canvas = Object.assign(new FakeNode('canvas'), {
+  const canvas = {
     clientWidth: width,
     clientHeight: height,
     width: 0,
     height: 0,
     getContext: () => context,
-  });
+  };
 
   const document = {
     hidden,
     addEventListener: (name, fn) => listeners.set(name, fn),
     removeEventListener: (name) => listeners.delete(name),
-    createElementNS: (namespace, name) => new FakeNode(name),
   };
 
   globalThis.document = document;
@@ -183,26 +148,17 @@ test('snow caps the frame rate at 30 fps', () => {
   assert.equal(dom.drawn.length, 2, 'the next frame after the budget paints');
 });
 
-test('mountSantaHat replaces its own image and unmountSantaHat removes it', () => {
-  fakeDom();
-  const svg = new FakeNode('svg');
-
-  mountSantaHat(svg, { x: 110, y: 72, width: 140, rotate: -2 });
-  mountSantaHat(svg, { x: 110, y: 72, width: 140, rotate: -2 });
-
-  const hats = svg.querySelectorAll('[data-xmas-hat]');
-  assert.equal(hats.length, 1, 'a second mount keeps exactly one hat');
-  const hat = hats[0];
-  assert.equal(hat.name, 'image');
-  assert.match(hat.getAttribute('href'), /^file:\/\/.*\/christmas\/santa-hat\.png$/);
-  assert.equal(hat.getAttribute('transform'), 'translate(110 72) rotate(-2)');
-  assert.equal(hat.getAttribute('width'), '140');
-  assert.equal(hat.getAttribute('x'), '-70', 'the hat is centred on x');
-  assert.equal(hat.getAttribute('y'), '-70', 'the hat is centred on y');
-  assert.match(hat.getAttribute('style'), /drop-shadow/);
-
-  unmountSantaHat(svg);
-  assert.equal(svg.children.length, 0, 'unmount removes the hat image');
+test('snowflakeSvg has six ivory arms, two branch pairs per arm and six glowing red tips', () => {
+  const dom = fakeDom();
+  const svg = snowflakeSvg();
+  assert.match(svg, /^<svg [^>]*viewBox="0 0 320 320"/);
+  assert.equal((svg.match(/<line /g) || []).length, 30);
+  assert.equal((svg.match(/stroke="#f3ead9"/g) || []).length, 30);
+  assert.equal((svg.match(/<circle /g) || []).length, 6);
+  assert.equal((svg.match(/drop-shadow/g) || []).length, 6);
+  assert.match(svg, /<polygon [^>]*stroke="#e0574b"/);
+  assert.doesNotMatch(svg, /<text|<animate|<image/);
+  assert.equal(dom.frames.size, 0, 'the snowflake schedules no animation');
 });
 
 test('snow spreads across a canvas that had no size when it started', () => {

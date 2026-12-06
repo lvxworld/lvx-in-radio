@@ -322,7 +322,7 @@ test('a tampered Christmas code is refused before canonical draft generation can
   assert.equal(c.state.scen, 0);
 });
 
-test('a season snapshot changing the dial count preserves an existing ordinary scenario', () => {
+test('season snapshots preserve the nine-scenario dial and an existing ordinary scenario', () => {
   const { component: c } = christmasView(); c.state.season.christmas.active = false;
   c.applyScenario(8); assert.equal(c.curScIdx(), 8);
   c.applySnapshot(seasonSnapshot(true)); assert.equal(c.state.scen, 8); assert.equal(c.curScIdx(), 8);
@@ -372,18 +372,48 @@ test('the first Create visit can wait for the initial season snapshot without re
   c.applySnapshot(seasonSnapshot(true)); assert.equal(c.state.scen, 9); assert.equal(storage.get(christmasOpenedKey), '1');
 });
 
-test('available scenarios drive the keyboard, dial position, footer and counter around the cutoff', () => {
+test('the wheel always has nine scenarios and the seasonal switch restores the previous scenario', () => {
   const { component: c } = christmasView();
-  assert.equal(c.selectableScenarios().length, 10); c.applyScenario(9);
-  assert.equal(c.renderVals().scCode, '10/10 · XMAS'); assert.match(c.renderVals().macFooter, /^10 SCENARIOS/);
-  c.state.season.christmas.active = false;
-  assert.equal(c.selectableScenarios().length, 10);
+  c.applyScenario(8);
+  assert.equal(c.selectableScenarios().length, 9);
+  assert.equal(c.renderVals().xmasSwitchVisible, true);
+  c.renderVals().toggleChristmas();
+  assert.equal(c.isXmas(), true);
+  assert.equal(c.previousScenario, 8);
+  assert.equal(c.selectableScenarios().length, 9);
+  assert.equal(c.renderVals().xmasSwitchClass, 'on');
+  assert.equal(c.renderVals().xmasControlTabIndex, -1);
+  assert.match(c.renderVals().macFooter, /^9 SCENARIOS/);
   c.macKnobKey('scenario', { key: 'ArrowRight', preventDefault() {} });
-  assert.equal(c.state.scen, 0); assert.equal(c.selectableScenarios().length, 9);
+  c.scDown({});
+  assert.equal(c.isXmas(), true, 'the resting wheel cannot leave Christmas');
+  assert.equal(c.sDown, undefined);
+  c.renderVals().toggleChristmas();
+  assert.equal(c.state.scen, 8);
+  assert.equal(c.curScIdx(), 8);
+  assert.equal(c.renderVals().xmasSwitchClass, 'off');
+  assert.equal(c.renderVals().scCode, '09/09 · ODYSSEY');
+  c.macKnobKey('scenario', { key: 'ArrowRight', preventDefault() {} });
+  assert.equal(c.state.scen, 0);
   c.macKnobKey('scenario', { key: 'ArrowLeft', preventDefault() {} });
-  assert.equal(c.state.scen, 8); assert.equal(c.curScIdx(), 8);
-  assert.equal(c.renderVals().scCode, '09/09 · ODYSSEY'); assert.match(c.renderVals().macFooter, /^9 SCENARIOS/);
-  c.scA = -9 * Math.PI * 2 / 9; assert.equal(c.curScIdx(), 0);
+  assert.equal(c.state.scen, 8);
+  c.state.season.christmas.active = false;
+  assert.equal(c.renderVals().xmasSwitchVisible, false);
+  c.toggleChristmas(); assert.equal(c.state.scen, 8);
+  assert.equal(c.selectableScenarios().length, 9);
+});
+
+test('Christmas accents apply only to Create and the switch is safe before the season arrives', () => {
+  const { component: c } = christmasView();
+  const ordinary = c.renderVals();
+  assert.doesNotMatch(ordinary.macWindowClass, /xmas-on/);
+  c.toggleChristmas();
+  assert.match(c.renderVals().macWindowClass, /xmas-on/);
+  c.state.screen = 'air';
+  assert.doesNotMatch(c.renderVals().macWindowClass, /xmas-on/);
+  delete c.state.season;
+  assert.equal(c.renderVals().xmasSwitchVisible, false);
+  assert.doesNotThrow(() => c.toggleChristmas());
 });
 
 test('Christmas DJ inference uses the saved config and keeps renderVals safe before season arrives', () => {
@@ -414,21 +444,21 @@ test('Christmas decor bindings use shared seal and quote copy and keep saved sta
 
 test('Create snow follows screen, native visibility and menu-only state and is destroyed on leaving Christmas', () => {
   const { component: c, renderer } = christmasView();
-  const pauses = [], mounts = [], unmounts = [];
+  const pauses = [];
   let starts = 0, destroys = 0;
   renderer.LvxChristmasDecor = {
     startSnow: () => { starts++; return { setPaused: value => pauses.push(value), destroy: () => destroys++ }; },
-    mountSantaHat: (svg, options) => mounts.push({ svg, options }), unmountSantaHat: svg => unmounts.push(svg),
     hollySvg: () => '<svg class="holly"></svg>',
   };
-  const hat = {}, holly = { innerHTML: '' };
-  c.christmasSnowRef.current = {}; c.christmasHatRef.current = hat; c.christmasHollyRef.current = holly;
+  const holly = { innerHTML: '' }, flake = { innerHTML: '' };
+  renderer.LvxChristmasDecor.snowflakeSvg = () => '<svg class="snowflake"></svg>';
+  c.christmasSnowRef.current = {}; c.christmasFlakeRef.current = flake; c.christmasHollyRef.current = holly;
   c.applyScenario(9); c.syncChristmasDecor();
   assert.equal(c.renderVals().curName, 'Pop', 'the frozen dial shows the fixed leading genre without easing through other styles');
-  assert.equal(starts, 1); assert.equal(pauses.at(-1), false); assert.equal(mounts.length, 1);
-  assert.deepEqual(plain(mounts[0].options), { x: 114, y: 108, width: 96, rotate: -14 });
+  assert.equal(starts, 1); assert.equal(pauses.at(-1), false);
+  assert.equal(flake.innerHTML, '<svg class="snowflake"></svg>');
   assert.equal(holly.innerHTML, '<svg class="holly"></svg>');
-  c.syncChristmasDecor(); assert.equal(starts, 1); assert.equal(mounts.length, 1);
+  c.syncChristmasDecor(); assert.equal(starts, 1);
   c.tick = () => {};
   c.setWindowVisible(false); assert.equal(pauses.at(-1), true);
   c.setWindowVisible(true); assert.equal(pauses.at(-1), false);
@@ -437,7 +467,7 @@ test('Create snow follows screen, native visibility and menu-only state and is d
   c.state.miniPlayer = false; c.state.screen = 'air'; c.syncChristmasDecor(); assert.equal(pauses.at(-1), true);
   c.state.screen = 'create'; c.syncChristmasDecor(); assert.equal(pauses.at(-1), false);
   c.state.season.christmas.active = false; c.syncChristmasDecor();
-  assert.equal(pauses.at(-1), true); assert.equal(unmounts.at(-1), hat);
+  assert.equal(pauses.at(-1), true);
   c.applyScenario(1); c.syncChristmasDecor(); assert.equal(destroys, 1);
   c.syncChristmasDecor(); assert.equal(destroys, 1);
 });
