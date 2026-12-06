@@ -29,17 +29,6 @@
       "text": "Welcome to LVX in Radio. Here is a quick voice check before we get back to the music. I promise this introduction is shorter than the settings menu."
     },
     {
-      "djId": "mrs-claus",
-      "styleId": "christmas",
-      "file": "mrs-claus.mp3",
-      "sizeBytes": 90240,
-      "durationSec": 11.2,
-      "sha256": "4068ba010e24a01a76604436aab1819a1d8826ec84d5e15dee07e311bf82fc30",
-      "promptHash": "dd312378f437ab9e3a5e5e325da247b56ce74e9a358cdaecf2389cfec244acb2",
-      "voiceVersion": "qwen3tts-customvoice-0c0e3051",
-      "text": "Welcome to LVX in Radio. Here is a quick voice check before we get back to the music. I promise this introduction is shorter than the settings menu."
-    },
-    {
       "djId": "ryan",
       "styleId": "edm",
       "file": "ryan.mp3",

@@ -38,7 +38,7 @@ test('the bundled manifest is current: ordinary DJs plus available seasonal clip
   const prompts = await loadDjPrompts();
   const manifest = await manifestOf();
   let total = 0;
-  assert.equal(prompts.djs.length, 8);
+  assert.equal(prompts.djs.length, 7);
   for (const dj of prompts.djs) {
     const entry = manifest.clips.find((clip) => clip.djId === dj.id);
     // A seasonal host may ship without a clip; an ordinary DJ always needs one.
