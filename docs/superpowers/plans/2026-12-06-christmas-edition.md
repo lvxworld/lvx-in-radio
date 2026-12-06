@@ -236,7 +236,7 @@
 - Modify: `src/ui/index.html` (markup hooks in the three Create columns, a `<link>` to the CSS, bindings in `renderVals`)
 
 **Interfaces:**
-- `mountSantaHat(svg: SVGElement, { x, y, width, rotate }) -> void`: one SVG `<image>` of `santa-hat.png` centred on (x, y), with a CSS drop shadow. In the mockup: `hat(svg, cx-70, cy-108, 140, -2)` in the 360-unit wheel
+- `mountSantaHat(svg: SVGElement, { x, y, width, rotate }) -> void`: one SVG `<image>` of `santa-hat.png` centred on (x, y), with a CSS drop shadow. In the mockup: `hat(svg, cx-66, cy-72, 96, -14)` in the 360-unit wheel: on the top-left edge of the centre disc, inside the label ring, clear of every scenario label (ODYSSEY, LOVE, XMAS), the needle and the centre text
 - `startSnow(canvas: HTMLCanvasElement) -> { setPaused(paused: boolean), destroy() }`: 110 flakes plus 7 bokeh, capped at 30 fps. It follows the `dust-code.js` loop pattern from PR #14: one `#syncLoop` that runs `requestAnimationFrame` only while not destroyed, not paused and `!document.hidden`, and cancels it otherwise. The page pauses it when Create is not the visible screen, when the app reports the window hidden (`radio:window-visible`) or menu-only mode, and when Christmas is not selected. Under reduced motion it draws one still frame and stops.
 - The hat is a static image and the seal is static CSS: no infinite CSS animations anywhere.
 - Visibility rules: hat and snow only when `xmasFestive()`. The seal and the frozen columns whenever `isXmas()`. The quote footer reads "A FAMILY STATION · UNTIL 25 DECEMBER" while active, "A FAMILY STATION" after.
