@@ -321,3 +321,27 @@ News, LVX stations, model setup and packaging.
 7. Santa and Mrs. Claus appear only on Christmas stations, as a pair; ordinary hosts on a
    Christmas station follow the family rules.
 8. The instrumental variant is named "Snow Globe Instrumental".
+
+## Owner decisions after the audition (2026-12-06, evening)
+
+These replace the earlier text where they differ.
+
+- **Recipe.** The jazz-swing recipe is rejected. Christmas uses three recipes from the second
+  audition, all approved ("each has its own Christmas character"), chosen per song by
+  `seed % 3` so a Lux code stays reproducible:
+  - A, 60s wall-of-sound Christmas pop, 140 BPM (sleigh bells, glockenspiel, tubular chimes,
+    gospel piano, handclaps, big reverb drums, layered backing vocals, soulful female lead);
+  - B, 80s synth-pop Christmas song, 108 BPM (warm analog pads, synth bells, drum machine,
+    synth bass, sleigh bells, warm male lead);
+  - C, modern Christmas pop with a retro Motown groove, 120 BPM (bells, glockenspiel, piano,
+    punchy drums, bright synths, handclaps, backing vocals).
+  Instrumental only uses the same three without the vocal words. The exact strings live in
+  `src/ui/assets/christmas.js`. Displayed DNA: Pop 60, R&B 25, Jazz 15; energy 65; the BPM
+  shown is 120 (the middle recipe); energy label "Festive and bright".
+- **Seal copy.** "SET FOR CHRISTMAS / The sound is ready / Classic Christmas pop, bells and
+  big choruses for the whole family. Just tune in."
+- **DJ.** One new host only: Santa. Mrs. Claus is dropped. When the listener picks a duo,
+  Santa's co-host is one of the existing hosts; nothing else is added. The family filter
+  applies to every host on a Christmas station.
+- **Portrait.** Santa's portrait is the owner's artwork (red hat, amber VU-meter visor,
+  headphones), `src/ui/assets/dj/avatars/santa.png`, 256 px. No vector portraits.

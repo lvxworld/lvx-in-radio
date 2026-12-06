@@ -283,3 +283,10 @@
   Per the owner's rule, this check is not done until Santa actually speaks in the packaged app.
 - [ ] **Step 4: Hand over** the DMG path and the test command to the owner. Do not push, tag or publish.
 - [ ] **Step 5: Commit** `chore: prepare v0.2.4 Christmas edition` (local).
+
+## Changes after the owner's audition (2026-12-06, evening)
+
+See the spec's last section. Task 6 is closed (recipe approved: three recipes by `seed % 3`);
+the audition script is deleted with the recipe change. Task 10 is closed: Santa's portrait is
+the owner's PNG, committed; Mrs. Claus is removed everywhere (host JSON, preview clip,
+manifest entry, ids, tests, fallback lines, names list).
