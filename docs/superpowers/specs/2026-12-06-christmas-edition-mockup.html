@@ -7,6 +7,8 @@
 @font-face { font-family:'Space Grotesk'; src:url("http://127.0.0.1:8790/assets/fonts/font-9.woff2") format('woff2'); font-weight:300 700; }
 @font-face { font-family:'JetBrains Mono'; src:url("http://127.0.0.1:8790/assets/fonts/font-6.woff2") format('woff2'); font-weight:400; }
 :root { --ink:#f3ead9; --dim:#9a8f7d; --amber:#f2a33a; --red:#d9574a; --gold:#e8c27a; --line:#231c16; }
+/* XMAS on: the amber texts and labels of Create turn red */
+.win.xmas-on { --amber:#e0574b; --gold:#ec8d80; }
 * { box-sizing:border-box; }
 html,body { margin:0; height:100%; }
 body { background:#070605; color:var(--ink); font-family:'Space Grotesk', system-ui, sans-serif; padding:22px; }
@@ -93,7 +95,7 @@ svg.dial { display:block; width:100%; max-width:360px; margin:6px auto 0; aspect
 </head>
 <body>
 <p class="note"><b>XMAS acceso in Create</b> · stesso layout di oggi. 1: il tasto XMAS (come VOCALS, rosso) in alto a destra nel box Scenario accende e spegne il Natale; la ruota torna a nove scenari e riposa mentre XMAS è acceso · 2: Sound DNA ed Energia congelati sotto il sigillo · neve leggera (solo con XMAS acceso, ferma con "riduci movimento").</p>
-<div class="win">
+<div class="win xmas-on">
   <canvas id="snow"></canvas>
   <div class="bar">
     <div class="lights"><span style="background:#ff5f57"></span><span style="background:#febc2e"></span><span style="background:#28c840"></span></div>
@@ -189,9 +191,9 @@ document.querySelectorAll('[data-ornament]').forEach(b=>{b.innerHTML=`<button cl
   SC.forEach(([n,c],k)=>{const a=-Math.PI/2+k/9*Math.PI*2,r=146;txt(rest,cx+Math.cos(a)*r,cy+Math.sin(a)*r+4,n,Object.assign({'font-size':10.5,'letter-spacing':'1.6',fill:c},mono))});
   const glow=el('radialGradient',{id:'cglow'},svg);el('stop',{offset:0,'stop-color':'#3a1a14'},glow);el('stop',{offset:1,'stop-color':'#120e0b'},glow);
   el('circle',{cx,cy,r:80,fill:'url(#cglow)',stroke:'#c0473d','stroke-opacity':.75,'stroke-width':1.2},svg);
-  txt(svg,cx,cy+22,'XMAS',Object.assign({'font-size':34,'font-weight':600,'letter-spacing':'4',fill:'#fff6e8'},grot));
+  txt(svg,cx+4,cy+34,'XMAS',Object.assign({'font-size':28,'font-weight':500,'letter-spacing':'8',fill:'#fff6e8'},mono));
   // The hat sits centred on the top of the centre disc while XMAS is on.
-  const w=96,by=cy-46;el('image',{href:'../../../src/ui/assets/christmas/santa-hat.png',x:cx-w/2,y:by-w*.66,width:w,height:w,transform:`rotate(22 ${cx} ${by})`,style:'filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))'},svg);
+  const w=96,by=cy-12;el('image',{href:'../../../src/ui/assets/christmas/santa-hat.png',x:cx-w/2,y:by-w*.66,width:w,height:w,transform:`rotate(22 ${cx} ${by})`,style:'filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))'},svg);
 })();
 
 /* ---------- frozen DNA dial ---------- */
@@ -233,7 +235,7 @@ document.querySelectorAll('[data-ornament]').forEach(b=>{b.innerHTML=`<button cl
   el('circle',{cx,cy,r:58,fill:'none',stroke:'#3a2c1f'},svg);
   el('circle',{cx,cy,r:40,fill:'url(#tg)',style:'filter:drop-shadow(0 0 16px #f2a33a88)'},svg);
   txt(svg,cx,cy+6,'((•))',Object.assign({'font-size':13,fill:'#4a2a08'},mono));
-  txt(svg,cx,cy+74,'TUNE IN',Object.assign({'font-size':11,'letter-spacing':'3',fill:'#f2a33a'},mono));
+  txt(svg,cx,cy+74,'TUNE IN',Object.assign({'font-size':11,'letter-spacing':'3',style:'fill:var(--amber)'},mono));
 })();
 
 
