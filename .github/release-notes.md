@@ -1,7 +1,7 @@
 LVX in Radio v0.2.4 is the Christmas edition: a family Christmas station that arrives with the season and leaves on its own after Christmas Day.
 
 - **Christmas in Create.** Until local midnight between 25 and 26 December 2026, Create offers a tenth scenario, Christmas, with a fixed sound named Snow Globe: warm swing, piano, upright bass, brushed drums, strings and light sleigh bells. The sound DNA and the energy dial are frozen, so there is nothing to set up: press Tune in. The one choice left is With vocals or Instrumental only.
-- **Santa.** Christmas stations are hosted by Santa Claus, with one of the station's own hosts as his co-host. Their lines are written like any other DJ, from a Christmas set of themes and words, and are kept fit for children.
+- **Santa.** Christmas stations are hosted by Santa Claus, and, when you choose a duo, one of the existing hosts as his co-host. Their lines are written like any other DJ, from a Christmas set of themes and words, and are kept fit for children.
 - **Create dressed for the season.** While Christmas is selected, the scenario wheel wears the Santa hat, a gunmetal and silver seal marks the sound as set for Christmas, and light snow falls behind the window. The snow pauses when the window is hidden or minimised, becomes a still picture when the system asks for reduced motion, and keeps the battery work of v0.2.2.
 - **Christmas stays yours.** The edition ends at that same midnight, and the decorations and the scenario leave Create. Christmas stations, their songs and Christmas Lux codes keep playing and generating with the same sound after the 26th, and a Christmas code opened later still works.
 
