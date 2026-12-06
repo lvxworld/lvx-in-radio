@@ -1,0 +1,19 @@
+/* Christmas decor for Create: the snow canvas, the frozen columns and the seal. */
+
+.xmas-snow { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:0; }
+
+.xmas-frozen { opacity:.34; filter:saturate(.55) blur(.2px); pointer-events:none; }
+
+/* the seal: a brushed gunmetal plaque in a silver bezel, as the owner's reference */
+.xmas-seal { position:absolute; left:50%; top:330px; z-index:3; transform:translate(-50%,-50%) rotate(-4deg); width:296px; text-align:center; padding:18px 22px 17px; border-radius:18px;
+  border:5px solid transparent;
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,.028) 0 1px, rgba(0,0,0,.05) 1px 2px, transparent 2px 4px) padding-box,
+    linear-gradient(175deg, #343437 0%, #242426 45%, #1b1b1d 70%, #29292b 100%) padding-box,
+    linear-gradient(160deg, #e9e9ea 0%, #8d8d91 22%, #f4f4f4 48%, #6f6f73 74%, #c9c9cc 100%) border-box;
+  box-shadow:inset 0 0 0 1px #0c0c0d, inset 0 0 0 2.5px #7a1c26, inset 0 2px 6px #0008, 0 18px 44px #000d, 0 2px 0 #0009; }
+.xmas-seal .rib { font:500 10.5px 'JetBrains Mono', monospace; letter-spacing:.34em; color:#efe6d4; }
+.xmas-seal .big { font-size:23px; font-weight:500; margin:7px 0 5px; color:#f6efe0; }
+.xmas-seal .small { font-size:12.5px; color:#ddd3c1; line-height:1.45; }
+.xmas-seal .rib, .xmas-seal .big, .xmas-seal .small { text-shadow:0 1px 0 #000b, 0 -1px 0 #ffffff0d; }
+.xmas-seal svg.holly { position:absolute; top:-30px; right:-22px; width:84px; height:58px; transform:rotate(6deg); filter:drop-shadow(0 3px 4px #000a); }
