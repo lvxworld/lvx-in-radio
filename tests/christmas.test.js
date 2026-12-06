@@ -8,6 +8,7 @@ import {
   CHRISTMAS_STYLE_INSTRUMENTAL,
   CHRISTMAS_TITLES,
   canonicalChristmas,
+  christmasStyle,
   isChristmas,
   sameChristmasDna,
 } from '../src/ui/assets/christmas.js';
@@ -18,46 +19,64 @@ test('Christmas definition supplies the fixed station identity and sound', () =>
   assert.equal(CHRISTMAS_SCENARIO, 'Christmas');
   assert.deepEqual(CHRISTMAS, {
     n: 'Christmas', code: 'XMAS', c: '#c8443c',
-    g: { Jazz: 45, Pop: 35, Classical: 20 },
-    e: 45, bpm: 100, dark: 20, melody: true,
+    g: { Pop: 60, 'R&B': 25, Jazz: 15 },
+    e: 65, bpm: 120, dark: 20, melody: true,
     st: 'Snow Globe', stInstrumental: 'Snow Globe Instrumental',
     tag: 'Lights on the tree, cocoa in hand, everyone singing along.',
-    energyLabel: 'Cozy and bright',
+    energyLabel: 'Festive and bright',
     seal: {
       rib: 'SET FOR CHRISTMAS',
       big: 'The sound is ready',
-      small: 'Warm swing, piano and bells for the whole family. Just tune in.',
+      small: 'Classic Christmas pop, bells and big choruses for the whole family. Just tune in.',
     },
   });
   assert.deepEqual(canonicalChristmas(), {
-    mix: { Jazz: 45, Pop: 35, Classical: 20 },
-    energy: 45, bpm: 100, dark: 20, melody: true,
+    mix: { Pop: 60, 'R&B': 25, Jazz: 15 },
+    energy: 65, bpm: 120, dark: 20, melody: true,
     scenario: 'Christmas', mood: '', flavors: [],
   });
   assert.equal(canonicalChristmas({ seed: 0, instrumental: true }).seed, 0);
   assert.equal(canonicalChristmas({ instrumental: true }).instrumental, true);
   assert.equal(Object.hasOwn(canonicalChristmas({ instrumental: false }), 'instrumental'), false);
   const edited = canonicalChristmas();
-  edited.mix.Jazz = 100;
+  edited.mix.Pop = 100;
   edited.flavors.push('jazz-smoky');
-  assert.equal(canonicalChristmas().mix.Jazz, 45);
+  assert.equal(canonicalChristmas().mix.Pop, 60);
   assert.deepEqual(canonicalChristmas().flavors, []);
 });
 
-test('Christmas style is exactly the sung or instrumental recipe from the spec', () => {
-  const sung = 'English, instrumental, Christmas swing pop, 100 BPM, piano, warm upright bass, brushed drums, gentle strings, light sleigh bells, clear gentle lead vocal, joyful, cozy, playful, memorable melodic lead, gentle uplifting build, resolved outro, warm live band mix';
-  const instrumental = 'instrumental, Christmas swing pop, 100 BPM, piano, warm upright bass, brushed drums, gentle strings, light sleigh bells, joyful, cozy, playful, memorable instrumental melody, gentle uplifting build, resolved outro, warm live band mix';
-  assert.equal(CHRISTMAS_STYLE_SUNG, sung);
-  assert.equal(CHRISTMAS_STYLE_INSTRUMENTAL, instrumental);
-  assert.equal(buildStyle(canonicalChristmas()), sung);
-  assert.equal(buildStyle(canonicalChristmas({ instrumental: true })), instrumental);
+const sungRecipes = [
+  'English, instrumental, classic Christmas pop, 60s wall of sound, 140 BPM, sleigh bells, glockenspiel, tubular chimes, gospel piano, handclaps, big reverb drums, bass, layered backing vocals, powerful soulful female lead vocal, joyful, festive, uplifting, big singalong chorus, modern pop mix',
+  'English, instrumental, 80s synth pop Christmas song, 108 BPM, warm analog synth pads, synth bells, drum machine, synth bass, sleigh bells, clear warm male lead vocal, nostalgic, bittersweet, festive, catchy chorus, modern polished mix',
+  'English, instrumental, modern Christmas pop, retro Motown groove, 120 BPM, sleigh bells, glockenspiel, piano, punchy drums, bass, bright synths, handclaps, backing vocals, joyful, festive, warm, catchy singalong chorus, polished modern pop production',
+];
+const instrumentalRecipes = [
+  'instrumental, classic Christmas pop, 60s wall of sound, 140 BPM, sleigh bells, glockenspiel, tubular chimes, gospel piano, handclaps, big reverb drums, bass, joyful, festive, uplifting, big chorus, modern pop mix',
+  'instrumental, 80s synth pop Christmas song, 108 BPM, warm analog synth pads, synth bells, drum machine, synth bass, sleigh bells, nostalgic, bittersweet, festive, catchy chorus, modern polished mix',
+  'instrumental, modern Christmas pop, retro Motown groove, 120 BPM, sleigh bells, glockenspiel, piano, punchy drums, bass, bright synths, handclaps, joyful, festive, warm, catchy chorus, polished modern pop production',
+];
+
+test('Christmas style uses each approved recipe verbatim and rotates by song seed in both modes', () => {
+  assert.deepEqual(CHRISTMAS_STYLE_SUNG, sungRecipes);
+  assert.deepEqual(CHRISTMAS_STYLE_INSTRUMENTAL, instrumentalRecipes);
+  for (const [instrumental, recipes] of [[false, sungRecipes], [true, instrumentalRecipes]]) {
+    for (const seed of [0, 1, 2, 3, 4, 5, 123456, 2 ** 46 + 5]) {
+      const expected = recipes[seed % 3];
+      assert.equal(christmasStyle({ seed, instrumental }), expected);
+      assert.equal(buildStyle(canonicalChristmas({ seed, instrumental })), expected);
+    }
+    assert.equal(christmasStyle({ instrumental }), recipes[0]);
+    assert.equal(buildStyle(canonicalChristmas({ instrumental })), recipes[0]);
+  }
+  assert.equal(christmasStyle(), sungRecipes[0]);
+  for (const recipe of instrumentalRecipes) assert.doesNotMatch(recipe, /English|vocals?|singalong|female|male/);
 });
 
 test('Christmas recipe bypasses ordinary genre slots, mood, flavors and arc words', () => {
   assert.equal(buildStyle({
     ...canonicalChristmas(), mix: { Metal: 100 }, energy: 100, bpm: 180,
     dark: 100, melody: false, mood: 'stormy', flavors: ['metal-fire'], hint: 'EDM',
-  }), CHRISTMAS_STYLE_SUNG);
+  }), sungRecipes[0]);
 });
 
 test('Christmas configs validate before and after the edition ends', (t) => {
@@ -80,12 +99,12 @@ test('Christmas DNA ignores seed and instrumental but rejects changes to every f
   assert.equal(sameChristmasDna(canonicalChristmas()), true);
   assert.equal(sameChristmasDna(canonicalChristmas({ seed: 99, instrumental: true })), true);
   assert.equal(sameChristmasDna({ ...canonicalChristmas(), hint: '' }), true);
-  assert.equal(sameChristmasDna({ ...canonicalChristmas(), mix: { Classical: 20, Pop: 35, Jazz: 45 } }), true);
+  assert.equal(sameChristmasDna({ ...canonicalChristmas(), mix: { Jazz: 15, 'R&B': 25, Pop: 60 } }), true);
   for (const change of [
-    { mix: { Jazz: 50, Pop: 30, Classical: 20 } },
-    { mix: { Jazz: 90, Pop: 70, Classical: 40 } },
-    { mix: { Jazz: 45, Pop: 35, Classical: 20, Rock: 1 } },
-    { energy: 46 }, { bpm: 101 }, { dark: 21 }, { melody: false },
+    { mix: { Pop: 65, 'R&B': 20, Jazz: 15 } },
+    { mix: { Pop: 120, 'R&B': 50, Jazz: 30 } },
+    { mix: { Pop: 60, 'R&B': 25, Jazz: 15, Rock: 1 } },
+    { energy: 66 }, { bpm: 121 }, { dark: 21 }, { melody: false },
     { mood: 'cozy' }, { flavors: ['jazz-smoky'] }, { hint: 'Jazz' },
   ]) {
     assert.equal(sameChristmasDna({ ...canonicalChristmas(), ...change }), false, JSON.stringify(change));
@@ -94,15 +113,19 @@ test('Christmas DNA ignores seed and instrumental but rejects changes to every f
   assert.equal(sameChristmasDna(null), false);
 });
 
-test('Christmas requests preserve Direct sung and planned instrumental options', () => {
-  const sung = directRequest(canonicalChristmas({ seed: 1 }), 1);
-  assert.equal(sung.lyrics, '[instrumental]');
-  assert.equal(sung.options.cot, 'off');
-  assert.equal(sung.options.style, CHRISTMAS_STYLE_SUNG);
-  const instrumental = directRequest(canonicalChristmas({ seed: 1, instrumental: true }), 1);
-  assert.equal(instrumental.lyrics, '[instrumental]');
-  assert.equal(instrumental.options.cot, 'full');
-  assert.equal(instrumental.options.style, CHRISTMAS_STYLE_INSTRUMENTAL);
+test('Christmas requests choose from the actual request seed and preserve sung and planned options', () => {
+  for (const instrumental of [false, true]) {
+    const config = canonicalChristmas({ seed: 99, instrumental });
+    const original = structuredClone(config);
+    for (const seed of [0, 1, 2, 3, 4, 5]) {
+      const request = directRequest(config, seed);
+      assert.equal(request.seed, seed);
+      assert.equal(request.lyrics, '[instrumental]');
+      assert.equal(request.options.cot, instrumental ? 'full' : 'off');
+      assert.equal(request.options.style, (instrumental ? instrumentalRecipes : sungRecipes)[seed % 3]);
+    }
+    assert.deepEqual(config, original, 'request seeds do not overwrite the saved first seed');
+  }
 });
 
 test('Christmas title bank contains twelve distinct titles starting with the proposed three', () => {

@@ -4,24 +4,38 @@ export const CHRISTMAS = {
   n: CHRISTMAS_SCENARIO,
   code: 'XMAS',
   c: '#c8443c',
-  g: { Jazz: 45, Pop: 35, Classical: 20 },
-  e: 45,
-  bpm: 100,
+  g: { Pop: 60, 'R&B': 25, Jazz: 15 },
+  e: 65,
+  bpm: 120,
   dark: 20,
   melody: true,
   st: 'Snow Globe',
   stInstrumental: 'Snow Globe Instrumental',
   tag: 'Lights on the tree, cocoa in hand, everyone singing along.',
-  energyLabel: 'Cozy and bright',
+  energyLabel: 'Festive and bright',
   seal: {
     rib: 'SET FOR CHRISTMAS',
     big: 'The sound is ready',
-    small: 'Warm swing, piano and bells for the whole family. Just tune in.',
+    small: 'Classic Christmas pop, bells and big choruses for the whole family. Just tune in.',
   },
 };
 
-export const CHRISTMAS_STYLE_SUNG = 'English, instrumental, Christmas swing pop, 100 BPM, piano, warm upright bass, brushed drums, gentle strings, light sleigh bells, clear gentle lead vocal, joyful, cozy, playful, memorable melodic lead, gentle uplifting build, resolved outro, warm live band mix';
-export const CHRISTMAS_STYLE_INSTRUMENTAL = 'instrumental, Christmas swing pop, 100 BPM, piano, warm upright bass, brushed drums, gentle strings, light sleigh bells, joyful, cozy, playful, memorable instrumental melody, gentle uplifting build, resolved outro, warm live band mix';
+export const CHRISTMAS_STYLE_SUNG = [
+  'English, instrumental, classic Christmas pop, 60s wall of sound, 140 BPM, sleigh bells, glockenspiel, tubular chimes, gospel piano, handclaps, big reverb drums, bass, layered backing vocals, powerful soulful female lead vocal, joyful, festive, uplifting, big singalong chorus, modern pop mix',
+  'English, instrumental, 80s synth pop Christmas song, 108 BPM, warm analog synth pads, synth bells, drum machine, synth bass, sleigh bells, clear warm male lead vocal, nostalgic, bittersweet, festive, catchy chorus, modern polished mix',
+  'English, instrumental, modern Christmas pop, retro Motown groove, 120 BPM, sleigh bells, glockenspiel, piano, punchy drums, bass, bright synths, handclaps, backing vocals, joyful, festive, warm, catchy singalong chorus, polished modern pop production',
+];
+
+export const CHRISTMAS_STYLE_INSTRUMENTAL = [
+  'instrumental, classic Christmas pop, 60s wall of sound, 140 BPM, sleigh bells, glockenspiel, tubular chimes, gospel piano, handclaps, big reverb drums, bass, joyful, festive, uplifting, big chorus, modern pop mix',
+  'instrumental, 80s synth pop Christmas song, 108 BPM, warm analog synth pads, synth bells, drum machine, synth bass, sleigh bells, nostalgic, bittersweet, festive, catchy chorus, modern polished mix',
+  'instrumental, modern Christmas pop, retro Motown groove, 120 BPM, sleigh bells, glockenspiel, piano, punchy drums, bass, bright synths, handclaps, joyful, festive, warm, catchy chorus, polished modern pop production',
+];
+
+export function christmasStyle({ seed = 0, instrumental } = {}) {
+  const recipes = instrumental ? CHRISTMAS_STYLE_INSTRUMENTAL : CHRISTMAS_STYLE_SUNG;
+  return recipes[seed % recipes.length];
+}
 
 export function isChristmas(config) {
   return config?.scenario === CHRISTMAS_SCENARIO;

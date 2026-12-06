@@ -43,7 +43,7 @@ export function directRequest(config, seed) {
     lyrics: '[instrumental]',
     seed,
     options: {
-      style: buildStyle(config),
+      style: buildStyle({ ...config, seed }),
       cot: config.instrumental ? 'full' : 'off',
       export_semantic: 'true',
       semantic_min_tokens: String(MIN_TRACK_SECONDS * SEMANTIC_FRAMES_PER_SECOND),

@@ -23,7 +23,7 @@ import { decodeCode, encodeCode } from '../src/ui/assets/lvx-code.js';
 import { answerFrom, createDeck, tempoFromTaps } from '../src/ui/assets/signal-game.js';
 import { buildStyle, GENRES, validateConfig } from '../src/radio/style.js';
 import { createApp, listen } from '../src/server/app.js';
-import { canonicalChristmas, CHRISTMAS, CHRISTMAS_TITLES } from '../src/ui/assets/christmas.js';
+import { canonicalChristmas, CHRISTMAS, CHRISTMAS_STYLE_SUNG, CHRISTMAS_TITLES } from '../src/ui/assets/christmas.js';
 
 const config = { mix: { Jazz: 30, 'Lo-fi': 70 }, energy: 25, bpm: 80, dark: 30, melody: true, mood: 'Sunday light' };
 
@@ -1661,7 +1661,7 @@ describe('christmas library', () => {
   const ordinary = { ...christmas, scenario: 'Have fun' };
 
   test('a stored JSON without a bucket loads from its folder and replay picking does not throw', async () => {
-    const bucket = 'xmas-jazz+pop-steady';
+    const bucket = 'xmas-pop+rb-steady';
     const directory = join(root, bucket);
     await mkdir(directory, { recursive: true });
     await writeFile(join(directory, 'legacy.json'), JSON.stringify({
@@ -1670,18 +1670,18 @@ describe('christmas library', () => {
     await writeFile(join(directory, 'legacy.wav'), Buffer.from('wav'));
     const loaded = new Library(root);
     await loaded.load();
-    assert.doesNotThrow(() => loaded.pick('jazz+pop-steady', new Set(), 'mine'));
+    assert.doesNotThrow(() => loaded.pick('pop+rb-steady', new Set(), 'mine'));
     assert.equal(loaded.get('legacy').bucket, bucket);
-    assert.equal(loaded.pick('jazz+pop-steady', new Set(), 'mine'), null);
+    assert.equal(loaded.pick('pop+rb-steady', new Set(), 'mine'), null);
     assert.equal(loaded.pick(bucket, new Set(), 'mine').id, 'legacy');
     assert.equal(loaded.audioPath('legacy'), join(directory, 'legacy.wav'));
   });
 
   test('Christmas buckets have their own namespace and preserve the instrumental suffix', () => {
-    assert.equal(bucketFor(christmas), 'xmas-jazz+pop-steady');
-    assert.equal(bucketFor(instrumental), 'xmas-jazz+pop-steady-instrumental');
+    assert.equal(bucketFor(christmas), 'xmas-pop+rb-steady');
+    assert.equal(bucketFor(instrumental), 'xmas-pop+rb-steady-instrumental');
     assert.equal(bucketFor({ mix: { Jazz: 45, Pop: 35, Classical: 20 }, energy: 45 }), 'jazz+pop-steady');
-    assert.equal(bucketFor(ordinary), 'jazz+pop-steady');
+    assert.equal(bucketFor(ordinary), 'pop+rb-steady');
   });
 
   for (const [name, target, other] of [
@@ -1723,7 +1723,7 @@ describe('christmas library', () => {
     await settle();
     const finished = station.snapshot().tracks.find((track) => track.id === running.id);
     assert.equal(finished.status, 'ready');
-    assert.equal(library.get(running.id).bucket, 'xmas-jazz+pop-steady');
+    assert.equal(library.get(running.id).bucket, 'xmas-pop+rb-steady');
     assert.equal(library.get(running.id).generation.instrumental, undefined);
     assert.deepEqual(station.snapshot().tracks.filter((track) => track.source === 'library').map((track) => track.id), ['instrumental-replay']);
     assert.equal(station.snapshot().tracks.at(-1).generation.instrumental, true);
@@ -1755,6 +1755,20 @@ describe('christmas library', () => {
     assert.ok(CHRISTMAS_TITLES.includes(next.title));
   });
 
+  test('successive Christmas songs use their own seeds for the A, B and C recipes', async () => {
+    await station.tune(canonicalChristmas({ seed: 0 }));
+    for (let seed = 0; seed < 3; seed += 1) {
+      assert.equal(engine.requests.at(-1).seed, seed);
+      assert.equal(engine.requests.at(-1).options.style, CHRISTMAS_STYLE_SUNG[seed]);
+      if (seed === 2) break;
+      engine.finish();
+      await settle();
+      const track = station.snapshot().tracks.find(track => track.seed === seed && track.status === 'ready');
+      assert.ok(track);
+      await station.setPlayback({ trackId: track.id, positionSec: 0, playing: true });
+    }
+  });
+
   test('preparation stores its first song with a Christmas title', async () => {
     const stationId = await station.prepare(christmas);
     engine.finish();
@@ -1762,7 +1776,7 @@ describe('christmas library', () => {
     assert.equal(station.snapshot().preparation.status, 'ready');
     const song = library.pick(bucketFor(christmas), new Set(), stationId);
     assert.ok(CHRISTMAS_TITLES.includes(song.title));
-    assert.equal(song.bucket, 'xmas-jazz+pop-steady');
+    assert.equal(song.bucket, 'xmas-pop+rb-steady');
   });
 });
 

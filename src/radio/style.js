@@ -1,4 +1,4 @@
-import { CHRISTMAS_SCENARIO, CHRISTMAS_STYLE_SUNG, CHRISTMAS_STYLE_INSTRUMENTAL, isChristmas } from '../ui/assets/christmas.js';
+import { CHRISTMAS_SCENARIO, christmasStyle, isChristmas } from '../ui/assets/christmas.js';
 
 const GENRES_SOUND = {
   Pop: {
@@ -259,7 +259,7 @@ function soundWords(shares) {
  * because the sound slots are fixed.
  */
 export function buildStyle(config) {
-  if (isChristmas(config)) return config.instrumental ? CHRISTMAS_STYLE_INSTRUMENTAL : CHRISTMAS_STYLE_SUNG;
+  if (isChristmas(config)) return christmasStyle(config);
   const { mix, energy, bpm, dark, melody, mood, scenario, flavors = [], hint, instrumental } = config;
   const shares = sharesOf(mix);
   const isDance = DANCE_GENRES.includes(shares[0].name);

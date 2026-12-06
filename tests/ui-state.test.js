@@ -252,8 +252,8 @@ test('Christmas scenario resets all fixed controls while keeping the vocal choic
     Object.assign(c.state, { instrumental, describe: true, prompt: 'Other words', dark: 90, voice: false, flavors: ['metal-fire'], hint: 'Rock', bpmShift: 12, stationLabel: 'Other name', custom: true });
     c.applyScenario(9);
     assert.equal(c.state.scen, 9); assert.equal(c.state.curS, 9);
-    assert.deepEqual(plain(c.state.sel), { Jazz: 45, Pop: 35, Classical: 20 });
-    assert.equal(c.state.energy, 45); assert.equal(c.bpm(), 100);
+    assert.deepEqual(plain(c.state.sel), { Pop: 60, 'R&B': 25, Jazz: 15 });
+    assert.equal(c.state.energy, 65); assert.equal(c.bpm(), 120);
     assert.equal(c.state.dark, 20); assert.equal(c.state.voice, true);
     assert.deepEqual(plain(c.state.flavors), []); assert.equal(c.state.hint, undefined);
     assert.equal(c.state.describe, false); assert.equal(c.state.custom, false);
@@ -309,7 +309,7 @@ test('saved Christmas stations and codes restore after cutoff with their mode an
   const config = LvxChristmas.canonicalChristmas({ seed: 123, instrumental: true });
   c.restoreSettings(config);
   assert.equal(c.state.scen, 9); assert.equal(c.isXmas(), true); assert.equal(c.xmasFestive(), false);
-  assert.equal(c.bpm(), 100); assert.equal(c.state.describe, false);
+  assert.equal(c.bpm(), 120); assert.equal(c.state.describe, false);
   c.applyCode(config);
   assert.equal(c.state.scen, 9); assert.equal(c.state.sharedSeed, 123);
   assert.deepEqual(plain(c.generationSnapshot()), config);
@@ -424,7 +424,7 @@ test('Create snow follows screen, native visibility and menu-only state and is d
   const hat = {}, holly = { innerHTML: '' };
   c.christmasSnowRef.current = {}; c.christmasHatRef.current = hat; c.christmasHollyRef.current = holly;
   c.applyScenario(9); c.syncChristmasDecor();
-  assert.equal(c.renderVals().curName, 'Jazz', 'the frozen dial shows the fixed leading genre without easing through other styles');
+  assert.equal(c.renderVals().curName, 'Pop', 'the frozen dial shows the fixed leading genre without easing through other styles');
   assert.equal(starts, 1); assert.equal(pauses.at(-1), false); assert.equal(mounts.length, 1);
   assert.deepEqual(plain(mounts[0].options), { x: 114, y: 108, width: 96, rotate: -14 });
   assert.equal(holly.innerHTML, '<svg class="holly"></svg>');
