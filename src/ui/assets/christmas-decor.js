@@ -58,20 +58,29 @@ export function startSnow(canvas, { reducedMotion = matchMedia('(prefers-reduced
   let width = 0;
   let height = 0;
 
-  const fit = () => {
+  /* A canvas that starts hidden has no size yet: spread the snow once it has one. */
+  function spread() {
+    for (const dot of [...flakes, ...bokeh]) {
+      dot.x = Math.random() * width;
+      dot.y = Math.random() * height;
+    }
+  }
+
+  function fit() {
+    const wasEmpty = width === 0 || height === 0;
     width = canvas.clientWidth;
     height = canvas.clientHeight;
     canvas.width = width * dpr;
     canvas.height = height * dpr;
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
-  };
-  fit();
+    if (wasEmpty && width > 0 && height > 0) spread();
+  }
 
   const flakes = Array.from({ length: FLAKES }, () => {
     const depth = Math.random();
     return {
-      x: Math.random() * width,
-      y: Math.random() * height,
+      x: 0,
+      y: 0,
       depth,
       radius: 0.6 + depth * 2.2,
       speed: 0.12 + depth * 0.55,
@@ -80,12 +89,13 @@ export function startSnow(canvas, { reducedMotion = matchMedia('(prefers-reduced
     };
   });
   const bokeh = Array.from({ length: BOKEH }, () => ({
-    x: Math.random() * width,
-    y: Math.random() * height,
+    x: 0,
+    y: 0,
     radius: 5 + Math.random() * 7,
     speed: 0.08 + Math.random() * 0.12,
     phase: Math.random() * TAU,
   }));
+  fit();
 
   let frame = 0;
   let paused = false;

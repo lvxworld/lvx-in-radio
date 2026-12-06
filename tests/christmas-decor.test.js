@@ -38,25 +38,27 @@ class FakeNode {
 }
 
 /** A DOM just big enough for the decor module, with frames counted by hand. */
-function fakeDom({ hidden = false, reducedMotion = false } = {}) {
+function fakeDom({ hidden = false, reducedMotion = false, width = 900, height = 600 } = {}) {
   const frames = new Map();
   const listeners = new Map();
   const drawn = [];
+  const arcs = [];
   let nextId = 1;
   let disconnects = 0;
+  let resizeObserver = null;
 
   const context = {
     clearRect: () => drawn.push(1),
     setTransform() {},
     createRadialGradient: () => ({ addColorStop() {} }),
     beginPath() {},
-    arc() {},
+    arc: (x) => arcs.push(x),
     fill() {},
     fillStyle: '',
   };
   const canvas = Object.assign(new FakeNode('canvas'), {
-    clientWidth: 900,
-    clientHeight: 600,
+    clientWidth: width,
+    clientHeight: height,
     width: 0,
     height: 0,
     getContext: () => context,
@@ -79,6 +81,9 @@ function fakeDom({ hidden = false, reducedMotion = false } = {}) {
   };
   globalThis.cancelAnimationFrame = (id) => frames.delete(id);
   globalThis.ResizeObserver = class {
+    constructor(callback) {
+      resizeObserver = callback;
+    }
     observe() {}
     disconnect() {
       disconnects += 1;
@@ -90,12 +95,18 @@ function fakeDom({ hidden = false, reducedMotion = false } = {}) {
     canvas,
     frames,
     drawn,
+    arcs,
     get disconnects() {
       return disconnects;
     },
     hide(value) {
       document.hidden = value;
       listeners.get('visibilitychange')?.();
+    },
+    resize(nextWidth, nextHeight) {
+      canvas.clientWidth = nextWidth;
+      canvas.clientHeight = nextHeight;
+      resizeObserver?.();
     },
     /** Runs every pending frame once, so tests can count what the loop asks for. */
     flush() {
@@ -192,6 +203,25 @@ test('mountSantaHat replaces its own image and unmountSantaHat removes it', () =
 
   unmountSantaHat(svg);
   assert.equal(svg.children.length, 0, 'unmount removes the hat image');
+});
+
+test('snow spreads across a canvas that had no size when it started', () => {
+  const dom = fakeDom({ width: 0, height: 0 });
+  const snow = startSnow(dom.canvas);
+  assert.equal(dom.frames.size, 1, 'a zero-sized canvas still starts its loop');
+
+  dom.flush();
+  assert.ok(dom.arcs.length > 0, 'the first frame draws on the zero-sized canvas');
+
+  dom.arcs.length = 0;
+  dom.resize(800, 600);
+  dom.flush();
+  const flakeX = dom.arcs.slice(7);
+  assert.equal(flakeX.length, 110, 'every flake is painted after the resize');
+  assert.ok(Math.max(...flakeX) - Math.min(...flakeX) > 480, 'flakes spread across the width instead of a stripe');
+  assert.ok(flakeX.some((x) => x > 400) && flakeX.some((x) => x < 400), 'flakes fall on both halves');
+
+  snow.destroy();
 });
 
 test('hollySvg is one self-contained svg with prefixed gradient ids', () => {
