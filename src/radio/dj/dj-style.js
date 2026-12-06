@@ -12,7 +12,8 @@ export function styleFor(config) {
   return 'generic';
 }
 
-export const DJ_IDS = ['serena', 'sohee', 'vivian', 'ryan', 'aiden', 'dylan', 'santa', 'mrs-claus'];
+export const CHRISTMAS_DJ_IDS = Object.freeze(['santa', 'mrs-claus']);
+export const DJ_IDS = ['serena', 'sohee', 'vivian', 'ryan', 'aiden', 'dylan', ...CHRISTMAS_DJ_IDS];
 
 /** The DJ a station gets when its listener never chose one (data: prompts/defaults.json); generic gets none. */
 export const STYLE_DEFAULT_DJ = Object.freeze({ ...defaults });

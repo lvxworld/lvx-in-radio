@@ -138,6 +138,40 @@ test('family filter rejects restricted topics as words and phrases without subst
   assert.equal(familySafe(null), false);
 });
 
+test('friendly Christmas DJ lines pass without triggering instruction or brand false positives', () => {
+  for (const text of [
+    'Here we go, a cozy one for the whole family.',
+    'Turn the lights down low and let the snow fall.',
+    'Mrs. Claus, put the kettle on, this one is lovely.',
+    'Let us go gently into the next song, Paper Stars.',
+    'Apple pie and cocoa weather, everyone.',
+    'What a present this melody is.',
+    'Take a little warmth from this imaginary snowy scene.',
+    'Put on a smile for our little radio corner.',
+    'Turn up the cozy feeling, or turn off the imaginary alarm clock.',
+    'Turn on a little festive sparkle in this story.',
+    'Tell me, is our imaginary snowman wearing two scarves?',
+    'Tell us a cozy Christmas story, Mrs. Claus.',
+    'Our imaginary snowman minds a tiny clock shop.',
+    'You need to hear how gently this little melody glows.',
+  ]) assert.equal(familySafe(text), true, text);
+});
+
+test('family filter still rejects concrete directions and requests to go somewhere', () => {
+  for (const text of [
+    'Go to the village.', 'Go outside now.', 'Head to the door.', 'Come over this evening.',
+    'Visit this page.', 'Click this link.', 'Download a file.', 'Subscribe today.',
+    'Sign up now.', 'Meet me at the corner.', 'Meet us in the square.',
+  ]) assert.equal(familySafe(text), false, text);
+});
+
+test('the shared seasonal host list matches catalog restrictions without repeating host ids', async () => {
+  const { CHRISTMAS_DJ_IDS } = await import('../src/radio/dj/dj-style.js');
+  const { djs } = await loadDjPrompts();
+  assert.deepEqual(CHRISTMAS_DJ_IDS?.toSorted(), djs.filter(dj => dj.onlyFor?.includes('christmas')).map(dj => dj.id).sort());
+  assert.ok(CHRISTMAS_DJ_IDS.every(id => DJ_IDS.includes(id)));
+});
+
 test('seasonal proper names are allowed mid-sentence only when supplied to duo validation', async () => {
   const prompts = await loadDjPrompts();
   const hosts = ['ryan', 'serena'].map(id => prompts.djs.find(dj => dj.id === id));

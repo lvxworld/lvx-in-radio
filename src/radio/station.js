@@ -8,7 +8,7 @@ import { scoreFromPlan } from './instrumental.js';
 import { bucketFor } from './library.js';
 import { lockChristmas } from './christmas-lock.js';
 import { buildStyle, validateConfig } from './style.js';
-import { DJ_IDS, stationCoHostChoice, stationDj, styleFor } from './dj/dj-style.js';
+import { CHRISTMAS_DJ_IDS, DJ_IDS, stationCoHostChoice, stationDj, styleFor } from './dj/dj-style.js';
 import { CHRISTMAS_TITLES, isChristmas } from '../ui/assets/christmas.js';
 
 const SEMANTIC_FRAMES_PER_SECOND = 25;
@@ -190,7 +190,7 @@ export class RadioStation extends EventEmitter {
     if (role !== 'dj' && role !== 'coHost') throw new RangeError('Unknown DJ role');
     const lux = this.#catalog?.station(id);
     const record = lux ?? this.#stations.get(id);
-    if (['santa', 'mrs-claus'].includes(djId) && record && !isChristmas(record.config)) {
+    if (CHRISTMAS_DJ_IDS.includes(djId) && record && !isChristmas(record.config)) {
       throw new RangeError('This host is only on Christmas stations');
     }
     if (lux) {
