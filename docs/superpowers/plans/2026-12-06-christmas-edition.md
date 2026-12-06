@@ -290,3 +290,14 @@ See the spec's last section. Task 6 is closed (recipe approved: three recipes by
 the audition script is deleted with the recipe change. Task 10 is closed: Santa's portrait is
 the owner's PNG, committed; Mrs. Claus is removed everywhere (host JSON, preview clip,
 manifest entry, ids, tests, fallback lines, names list).
+
+## Task X: the XMAS switch (owner decision of 2026-12-06, night)
+
+The spec section "Owner decisions on the XMAS switch" applies, and so does the mockup at f1c9239. This task supersedes the wheel-edge `mountSantaHat` placement in Task 9.
+
+- Remove Christmas from the wheel: `selectableScenarios()` always excludes it, and the footer count reads 9.
+- Add the XMAS key in the Scenario box, shown only while `season.christmas.active` is true. It toggles Christmas on and off and restores `previousScenario`. Keyboard (Enter or Space) works, and so does `aria-pressed`.
+- Show the snowflake in the centre of the wheel while `isXmas()` is true, with no needle and no text. Delete `mountSantaHat`/`unmountSantaHat`, `santa-hat.png` and their tests and documentation references.
+- Add the red accent set while `isXmas()` is true, as listed in the spec.
+- Tests: the Christmas switch helpers and the decor module (snowflake builder). Keep `tests/power-usage.test.js` green; add no animation loop.
+- Screenshots: the browser at 1280×980 and 1120×720, both XMAS on and XMAS off.

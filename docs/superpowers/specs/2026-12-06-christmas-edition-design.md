@@ -345,3 +345,14 @@ These replace the earlier text where they differ.
   applies to every host on a Christmas station.
 - **Portrait.** Santa's portrait is the owner's artwork (red hat, amber VU-meter visor,
   headphones), `src/ui/assets/dj/avatars/santa.png`, 256 px. No vector portraits.
+
+## Owner decisions on the XMAS switch (2026-12-06, night)
+
+These replace the earlier wheel-edge hat and Christmas as a tenth scenario on the wheel.
+
+- **Christmas leaves the scenario wheel.** The wheel shows the nine scenarios only, in every season. QR scenario index 9 stays Christmas, so codes stay readable.
+- **XMAS switch.** It sits at the top right of the Scenario box, inside the box, and is shown only while the season is active. It is the VOCALS power key in red: same size, shadow, press effect (`scale(.88)`) and `.25s` transition, with "XMAS" in white bold JetBrains Mono instead of the power icon. ON uses a red radial gradient whose highlight sits at the top edge, so the word stays readable. OFF is the same dark key as VOCALS off, with grey text. The caption under it reads only "XMAS", red when on and grey when off. It is a toggle button with `aria-pressed`.
+- **Switching on** sets the Christmas sound and remembers the scenario that was selected. **Switching off** restores that scenario.
+- **The wheel's centre while XMAS is on** shows only a snowflake drawn in fine strokes: six ivory arms with two pairs of branches each, a small red hexagon at the centre and a red light point at each tip. It shows no text, no needle and no hat. The Santa hat image is no longer used anywhere.
+- **Red accents while XMAS is on.** In Create, every amber text and label turns red (`#e0574b`): the Create tab, "LVX" in the title, section headers, the VOCALS caption, the energy caption and TUNE IN. The Vocals, Describe and Tune in keys turn red as well. With XMAS off, everything is amber as before.
+- Snow, the seal, the frozen DNA and Energy, and the battery rules are unchanged.
