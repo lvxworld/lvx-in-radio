@@ -31,6 +31,9 @@ body { background:#070605; color:var(--ink); font-family:'Space Grotesk', system
 .head { display:flex; justify-content:space-between; align-items:center; padding:26px 28px 6px; }
 .head h1 { font:300 34px 'Barlow Condensed', 'Space Grotesk', sans-serif; letter-spacing:.005em; margin:0; font-weight:400; }
 .head h1 b { color:var(--amber); font-weight:400; }
+/* XMAS on: a handwritten red note after the question, underlined twice like a school book */
+.xmas-note { position:relative; display:inline-block; margin-left:14px; color:#e0574b; font:700 30px 'Bradley Hand', 'Noteworthy', cursive; transform:rotate(-3deg) translateY(-2px); }
+.xmas-note svg { position:absolute; left:-2px; right:-2px; bottom:-12px; width:calc(100% + 4px); height:14px; fill:none; stroke:#e0574b; stroke-width:2; stroke-linecap:round; }
 .btn { border:1px solid #3a2f24; border-radius:999px; padding:10px 18px; font-size:14px; color:var(--ink); }
 .cols { display:grid; grid-template-columns:1fr 1fr 1fr; padding:14px 28px 28px; }
 .col { padding:0 22px; border-right:1px solid var(--line); min-height:720px; position:relative; }
@@ -53,8 +56,10 @@ svg.dial { display:block; width:100%; max-width:360px; margin:6px auto 0; aspect
 .frozen { opacity:.34; filter:saturate(.55) blur(.2px); pointer-events:none; }
 /* the XMAS switch: the same power key as VOCALS, red, XMAS written in white.
    The light sits at the top edge so the word stays readable when it is on. */
-.xmas-btn { position:absolute; top:34px; right:34px; display:flex; flex-direction:column; align-items:center; gap:8px; z-index:4; }
-.xmas-key { width:40px; height:40px; border-radius:50%; border:none; cursor:pointer; display:grid; place-items:center; font:700 8.5px 'JetBrains Mono', monospace; letter-spacing:.08em; transition:all .25s; }
+.xmas-btn { position:absolute; top:40px; right:37px; display:flex; flex-direction:column; align-items:center; gap:8px; z-index:4; }
+.xmas-key { position:relative; width:34px; height:34px; border-radius:50%; border:none; cursor:pointer; display:grid; place-items:center; transition:all .25s; }
+.xmas-key i { width:12px; height:12px; border-radius:50%; box-sizing:border-box; border:2px solid currentColor; border-top-color:transparent; }
+.xmas-key b { position:absolute; left:50%; top:9px; width:2px; height:8px; margin-left:-1px; border-radius:1px; background:currentColor; }
 .xmas-btn.on .xmas-key { background:radial-gradient(circle at 50% 4%, #ff9d8f 0, #e0362e 46%, #b51f1a 100%); color:#fff;
   box-shadow:inset 0 2px 5px rgba(0,0,0,.4), 0 0 0 2px #121110, 0 0 0 3px #e0362e, 0 0 16px rgba(224,54,46,.6); }
 .xmas-btn.off .xmas-key { background:linear-gradient(180deg,#2c2926,#181614); color:#8a847b;
@@ -105,7 +110,7 @@ svg.dial { display:block; width:100%; max-width:360px; margin:6px auto 0; aspect
     <div class="tabs"><span class="on">Create</span><span>On air</span></div>
     <div class="right"><span>⚙ Settings</span><span class="mono">↗ Menu bar</span></div>
   </div>
-  <div class="head"><h1>What <b>LVX</b> does your music have?</h1><span class="btn">Open a LVX code</span></div>
+  <div class="head"><h1>What <b>LVX</b> does your music have? <span class="xmas-note">when it's Christmas<svg viewBox="0 0 200 16" preserveAspectRatio="none" aria-hidden="true"><path d="M3 5 C 50 3, 120 6, 197 3"/><path d="M8 12 C 60 10, 130 13, 192 10"/></svg></span></h1><span class="btn">Open a LVX code</span></div>
   <div class="cols">
     <div class="col">
       <div class="h"><span>01 — SCENARIO</span></div>
@@ -148,7 +153,7 @@ svg.dial { display:block; width:100%; max-width:360px; margin:6px auto 0; aspect
   </div>
 </div>
 <div class="states"><div class="xmas-btn off" data-ornament></div><span>OFF: Create is as today, nine scenarios on the wheel.</span><div class="xmas-btn on" data-ornament></div><span>ON: the Christmas sound is set, the wheel and the DNA rest under the seal, snow falls.</span></div>
-<p class="legend">Testi provvisori, per famiglie. Christmas non è più sulla ruota: è il tasto XMAS (come VOCALS, rosso, scritta bianca) in alto a destra nel box Scenario, ON/OFF. Acceso, al centro della ruota c'è un fiocco di neve a tratti sottili con punte di luce rossa; sotto il tasto solo XMAS, lo stato si legge dal colore.</p>
+<p class="legend">Testi provvisori, per famiglie. Christmas non è più sulla ruota: è il tasto XMAS (come VOCALS, rosso, scritta bianca) in alto a destra nel box Scenario, ON/OFF. Acceso, al centro della ruota c'è un fiocco di neve a tratti sottili con punte di luce rossa; sopra il tasto solo XMAS, il tasto è quello di VOCALS (icona acceso/spento) in rosso; nel titolo una nota scritta a mano in rosso, sottolineata due volte.</p>
 
 <svg width="0" height="0" style="position:absolute">
 <defs>
@@ -183,7 +188,7 @@ function ring(svg,cx,cy,{ticks='#3d3329',hot=null,hotN=0}={}){
 const arc=(cx,cy,r,a0,a1)=>`M ${cx+Math.cos(a0)*r} ${cy+Math.sin(a0)*r} A ${r} ${r} 0 0 1 ${cx+Math.cos(a1)*r} ${cy+Math.sin(a1)*r}`;
 
 /* ---------- the XMAS key ---------- */
-document.querySelectorAll('[data-ornament]').forEach(b=>{b.innerHTML=`<button class="xmas-key" aria-pressed="${b.classList.contains('on')}">XMAS</button><div class="cap">XMAS</div>`});
+document.querySelectorAll('[data-ornament]').forEach(b=>{b.innerHTML=`<div class="cap">XMAS</div><button class="xmas-key" aria-label="XMAS" aria-pressed="${b.classList.contains('on')}"><i></i><b></b></button>`});
 
 /* ---------- the snowflake in the centre of the wheel while XMAS is on ---------- */
 function xmasFlake(svg,cx,cy){
