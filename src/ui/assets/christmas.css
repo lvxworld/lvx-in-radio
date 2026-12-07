@@ -22,6 +22,12 @@
   box-shadow:inset 0 2px 5px rgba(0,0,0,.4),0 0 0 2px #121110,0 0 0 3px #e0362e,0 0 16px rgba(224,54,46,.6); }
 .xmas-btn.off .xmas-key { background:linear-gradient(180deg,#2c2926,#181614); color:#8a847b;
   box-shadow:0 4px 10px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.1),0 0 0 2px #121110,0 0 0 3px rgba(255,255,255,.08); }
+/* A fixed shadow on a composited layer: only its opacity breathes. */
+.xmas-btn.off .xmas-key::after { content:''; position:absolute; inset:0; border-radius:inherit; pointer-events:none; box-shadow:0 0 12px 2px rgba(224,87,75,.55); opacity:.12; animation:xmas-key-breathe 2.8s ease-in-out infinite alternate; }
+@keyframes xmas-key-breathe { from { opacity:.12; } to { opacity:.6; } }
+@media (prefers-reduced-motion: reduce) {
+  .xmas-btn.off .xmas-key::after { animation:none; opacity:.3; }
+}
 .xmas-btn .cap { font:500 9.5px/1 'JetBrains Mono',monospace; letter-spacing:.2em; }
 .xmas-btn.on .cap { color:#e0574b; }
 .xmas-btn.off .cap { color:#6f6a63; }

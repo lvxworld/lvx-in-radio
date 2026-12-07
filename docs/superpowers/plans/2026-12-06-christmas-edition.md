@@ -221,7 +221,7 @@
   - accendi on Christmas calls the preparation path without opening the questions.
   - Review Focus 1, UI side: `restoreSettings` of a Christmas config with `season.active:false` lands on index 9, not 0.
   - Review Focus 5: when `season` flips to inactive while the draft sits on Christmas and no drag is active, the draft returns to the previous scenario. During a drag it waits for pointer up.
-  - First open: with no `localStorage['lvx.christmas2026.opened']` and the edition active, the first visit to Create selects Christmas and sets the flag. A second visit does not.
+  - Create starts with XMAS off, including when the first season snapshot arrives later. Explicit Christmas station and code state stays on; there is no first-visit flag.
   - `selectableScenarios()` has length 10 while active and 9 after the cutoff, unless the current scen is Christmas.
 - [ ] **Step 2: Run** `node --test tests/ui-state.test.js`. Expected: FAIL.
 - [ ] **Step 3: Implement.** Every place that uses `SCEN.length` for the wheel uses `selectableScenarios()`.
@@ -271,7 +271,7 @@
 - [ ] **Step 1: Run** `npm test`. Expected: all pass.
 - [ ] **Step 2: Run** `npm run dist`. Expected: `dist/LVX in Radio-0.2.4-arm64.dmg`.
 - [ ] **Step 3: End-to-end on the packaged app** with `npm run fresh`, the real engine and real models:
-  - Create opens on Christmas the first time, with the hat and snow.
+  - Create starts with XMAS off and a subtle red glow; switching it on shows the snowflake and snow.
   - Tune in composes a Christmas song, and it plays.
   - With the DJ on, Santa and Mrs. Claus speak between songs.
   - Instrumental only works.

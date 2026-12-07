@@ -184,10 +184,11 @@ is derived from the scenario, never from a client-supplied flag.
 - Computed on the server, rechecked at start, on a light periodic tick and after wake, and
   sent on the SSE snapshot, so the main window, the mini player and a hidden window agree.
   Local system clock; tampering is accepted (it is cosmetic). No network time.
-- "Automatic" means: while active, Christmas is selectable in Create, and **the first time**
-  the listener opens Create in the edition it opens on Christmas (owner's choice); after
-  that Create behaves as today. It never retunes a playing station, never overwrites the last station,
-  never turns the DJ on, never downloads or generates at launch.
+- While active, the XMAS switch is available in Create and starts **off**. A faint red
+  glow on the off key breathes through opacity only (static with reduced motion).
+  The listener switches it on explicitly; loading a Christmas station or Lux code
+  preserves its on state. Opening Create never retunes a playing station, overwrites
+  the last station, turns the DJ on, or downloads or generates at launch.
 - At cutoff: Christmas and its decorations leave Create (a draft sitting on Christmas falls
   back to the previous scenario, not mid-drag). Songs and jobs already running finish
   normally. Saved Christmas stations, their songs and codes keep working (decision 4).
@@ -302,7 +303,7 @@ News, LVX stations, model setup and packaging.
 
 ## Answers from the builder check
 
-- Create opens on Christmas only the first time in the edition.
+- Create starts with XMAS off; switching it on or loading a Christmas station or code selects Christmas.
 - A Christmas code after 26 December opens and plays, locked, seal only.
 - Portraits drawn in vector, reviewed in a mockup first.
 - Code is written by Codex and reviewed by the lead (DeepSeek may join later).
