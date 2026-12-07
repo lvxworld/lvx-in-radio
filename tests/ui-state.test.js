@@ -461,6 +461,8 @@ test('Christmas decor bindings use shared seal and quote copy and keep saved sta
   assert.equal(view.xmasSealRib, LvxChristmas.CHRISTMAS.seal.rib);
   assert.equal(view.xmasSealBig, LvxChristmas.CHRISTMAS.seal.big);
   assert.equal(view.xmasSealSmall, LvxChristmas.CHRISTMAS.seal.small);
+  assert.equal(view.xmasSealSignature, LvxChristmas.CHRISTMAS.seal.signature);
+  assert.equal(view.xmasSealSignature, 'Santa Claus');
   assert.equal(view.xmasQuote, LvxChristmas.CHRISTMAS.tag);
   assert.equal(view.xmasQuoteFooter, 'A FAMILY STATION · UNTIL 25 DECEMBER');
   assert.equal(view.xmasSnowHidden, false);

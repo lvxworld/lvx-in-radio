@@ -17,6 +17,7 @@ export const CHRISTMAS = {
     rib: 'SET FOR CHRISTMAS',
     big: 'The sound is ready',
     small: 'Classic Christmas pop, bells and big choruses for the whole family. Just tune in.',
+    signature: 'Santa Claus',
   },
 };
 

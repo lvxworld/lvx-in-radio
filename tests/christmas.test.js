@@ -28,6 +28,7 @@ test('Christmas definition supplies the fixed station identity and sound', () =>
       rib: 'SET FOR CHRISTMAS',
       big: 'The sound is ready',
       small: 'Classic Christmas pop, bells and big choruses for the whole family. Just tune in.',
+      signature: 'Santa Claus',
     },
   });
   assert.deepEqual(canonicalChristmas(), {

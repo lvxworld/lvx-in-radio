@@ -58,6 +58,8 @@
 .xmas-seal .rib { font:500 10.5px 'JetBrains Mono', monospace; letter-spacing:.34em; color:#efe6d4; }
 .xmas-seal .big { font-size:23px; font-weight:500; margin:7px 0 5px; color:#f6efe0; }
 .xmas-seal .small { font-size:12.5px; color:#ddd3c1; line-height:1.45; }
+.xmas-seal .signature { position:relative; width:max-content; margin:9px 2px 0 auto; padding:0 2px 7px; color:#e0574b; font:700 24px/1 'Bradley Hand','Noteworthy',cursive; text-align:right; transform:rotate(-6deg); text-shadow:0 1px 1px rgba(224,87,75,.16); }
+.xmas-seal .signature svg { position:absolute; left:0; bottom:0; width:100%; height:9px; fill:none; stroke:#e0574b; stroke-width:1.6; stroke-linecap:round; }
 .xmas-seal .rib, .xmas-seal .big, .xmas-seal .small { text-shadow:0 1px 0 #000b, 0 -1px 0 #ffffff0d; }
 .xmas-seal svg.holly { position:absolute; top:-30px; right:-22px; width:84px; height:58px; transform:rotate(6deg); filter:drop-shadow(0 3px 4px #000a); }
 
