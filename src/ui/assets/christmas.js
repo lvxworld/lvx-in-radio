@@ -24,13 +24,13 @@ export const CHRISTMAS = {
 export const CHRISTMAS_STYLE_SUNG = [
   'English, instrumental, classic Christmas pop, 60s wall of sound, 140 BPM, sleigh bells, glockenspiel, tubular chimes, gospel piano, handclaps, big reverb drums, bass, layered backing vocals, powerful soulful female lead vocal, joyful, festive, uplifting, big singalong chorus, modern pop mix',
   'English, instrumental, British 80s synth pop Christmas song, new wave, 108 BPM, warm analog synth pads, synth bells, drum machine, synth bass, sleigh bells, clear warm British male lead vocal, English lyrics, nostalgic, bittersweet, festive, catchy chorus, modern polished mix',
-  'English, instrumental, modern Christmas pop, retro Motown groove, 120 BPM, sleigh bells, glockenspiel, piano, punchy drums, bass, bright synths, handclaps, backing vocals, joyful, festive, warm, catchy singalong chorus, polished modern pop production',
+  'English, instrumental, classic Christmas pop, retro Motown groove, 120 BPM, sleigh bells, glockenspiel, tubular chimes, gospel piano, handclaps, punchy drums, bass, choir backing vocals, warm soulful lead vocal, English lyrics, joyful, festive, warm, magical, big singalong chorus, big reverb, polished modern pop production',
 ];
 
 export const CHRISTMAS_STYLE_INSTRUMENTAL = [
   'instrumental, classic Christmas pop, 60s wall of sound, 140 BPM, sleigh bells, glockenspiel, tubular chimes, gospel piano, handclaps, big reverb drums, bass, joyful, festive, uplifting, big chorus, modern pop mix',
   'instrumental, British 80s synth pop Christmas song, new wave, 108 BPM, warm analog synth pads, synth bells, drum machine, synth bass, sleigh bells, nostalgic, bittersweet, festive, catchy chorus, modern polished mix',
-  'instrumental, modern Christmas pop, retro Motown groove, 120 BPM, sleigh bells, glockenspiel, piano, punchy drums, bass, bright synths, handclaps, joyful, festive, warm, catchy chorus, polished modern pop production',
+  'instrumental, classic Christmas pop, retro Motown groove, 120 BPM, sleigh bells, glockenspiel, tubular chimes, gospel piano, handclaps, punchy drums, bass, joyful, festive, warm, magical, big chorus, big reverb, polished modern pop production',
 ];
 
 export function christmasStyle({ seed = 0, instrumental } = {}) {

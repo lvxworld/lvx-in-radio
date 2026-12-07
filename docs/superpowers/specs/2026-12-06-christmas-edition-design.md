@@ -335,8 +335,10 @@ These replace the earlier text where they differ.
   - B, British 80s synth-pop Christmas song with a new-wave character, 108 BPM (warm analog
     pads, synth bells, drum machine, synth bass, sleigh bells, warm British male lead and
     explicit English lyrics; refined after the owner's second audition on 7 December);
-  - C, modern Christmas pop with a retro Motown groove, 120 BPM (bells, glockenspiel, piano,
-    punchy drums, bright synths, handclaps, backing vocals).
+  - C, classic Christmas pop with a retro Motown groove, 120 BPM (sleigh bells, glockenspiel,
+    tubular chimes, gospel piano, handclaps, punchy drums, bass, choir backing vocals,
+    warm soulful lead, explicit English lyrics, a big singalong chorus and big reverb).
+  - 2026-12-07: recipe C made more Christmassy after the audition.
   Instrumental only uses the same three without the vocal words. The exact strings live in
   `src/ui/assets/christmas.js`. Displayed DNA: Pop 60, R&B 25, Jazz 15; energy 65; the BPM
   shown is 120 (the middle recipe); energy label "Festive and bright".
