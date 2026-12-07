@@ -10,7 +10,7 @@ import { DjDesk } from '../src/radio/dj/dj-desk.js';
 import { loadDjPrompts } from '../src/radio/dj/prompts.js';
 import { PREVIEW_DIR, PREVIEW_TEXT, VOICE_VERSION, loadBundledPreviews, previewPromptHash, previewStyleFor } from '../src/radio/dj/dj-preview.js';
 
-// DJ-13: the six DJ auditions ship pre-rendered, so Listen is instant with no engine, even with
+// DJ-13: the DJ auditions ship pre-rendered, so Listen is instant with no engine, even with
 // the voice not installed. A clip is used only while it matches the current prompts.
 
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex');

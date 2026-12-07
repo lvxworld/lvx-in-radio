@@ -1,12 +1,12 @@
 {
   "id": "santa",
   "name": "Santa",
-  "speaker": "Ryan",
+  "speaker": "uncle_fu",
   "gender": "man",
   "language": "en",
   "bestFor": ["christmas"],
   "onlyFor": ["christmas"],
-  "character": "A warm, jolly old storyteller with a gentle smile.",
-  "blurb": "Warm, mellow storytelling for Christmas morning.",
-  "instruct": "Speak in warm, mellow American English with a relaxed lower register, a gentle smile and an unhurried storytelling rhythm. Friendly Santa radio host, clear and soft, close to the microphone. Natural speech, no shouting, no exaggerated laughter."
+  "character": "A deep, warm, rich old storyteller, jolly and kind, with a hearty belly laugh.",
+  "blurb": "Deep, warm and jolly storytelling by the Christmas fireplace.",
+  "instruct": "Speak as Santa Claus: a deep, warm, rich old man's voice, low and slightly husky, jolly and kind, with a big hearty belly laugh on 'Ho ho ho'. Unhurried, cosy storytelling by the fireplace, smiling, close to the microphone, American English."
 }

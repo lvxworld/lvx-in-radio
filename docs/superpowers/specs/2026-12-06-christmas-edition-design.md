@@ -332,8 +332,9 @@ These replace the earlier text where they differ.
   `seed % 3` so a Lux code stays reproducible:
   - A, 60s wall-of-sound Christmas pop, 140 BPM (sleigh bells, glockenspiel, tubular chimes,
     gospel piano, handclaps, big reverb drums, layered backing vocals, soulful female lead);
-  - B, 80s synth-pop Christmas song, 108 BPM (warm analog pads, synth bells, drum machine,
-    synth bass, sleigh bells, warm male lead);
+  - B, British 80s synth-pop Christmas song with a new-wave character, 108 BPM (warm analog
+    pads, synth bells, drum machine, synth bass, sleigh bells, warm British male lead and
+    explicit English lyrics; refined after the owner's second audition on 7 December);
   - C, modern Christmas pop with a retro Motown groove, 120 BPM (bells, glockenspiel, piano,
     punchy drums, bright synths, handclaps, backing vocals).
   Instrumental only uses the same three without the vocal words. The exact strings live in

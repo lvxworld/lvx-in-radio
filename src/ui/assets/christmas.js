@@ -23,13 +23,13 @@ export const CHRISTMAS = {
 
 export const CHRISTMAS_STYLE_SUNG = [
   'English, instrumental, classic Christmas pop, 60s wall of sound, 140 BPM, sleigh bells, glockenspiel, tubular chimes, gospel piano, handclaps, big reverb drums, bass, layered backing vocals, powerful soulful female lead vocal, joyful, festive, uplifting, big singalong chorus, modern pop mix',
-  'English, instrumental, 80s synth pop Christmas song, 108 BPM, warm analog synth pads, synth bells, drum machine, synth bass, sleigh bells, clear warm male lead vocal, nostalgic, bittersweet, festive, catchy chorus, modern polished mix',
+  'English, instrumental, British 80s synth pop Christmas song, new wave, 108 BPM, warm analog synth pads, synth bells, drum machine, synth bass, sleigh bells, clear warm British male lead vocal, English lyrics, nostalgic, bittersweet, festive, catchy chorus, modern polished mix',
   'English, instrumental, modern Christmas pop, retro Motown groove, 120 BPM, sleigh bells, glockenspiel, piano, punchy drums, bass, bright synths, handclaps, backing vocals, joyful, festive, warm, catchy singalong chorus, polished modern pop production',
 ];
 
 export const CHRISTMAS_STYLE_INSTRUMENTAL = [
   'instrumental, classic Christmas pop, 60s wall of sound, 140 BPM, sleigh bells, glockenspiel, tubular chimes, gospel piano, handclaps, big reverb drums, bass, joyful, festive, uplifting, big chorus, modern pop mix',
-  'instrumental, 80s synth pop Christmas song, 108 BPM, warm analog synth pads, synth bells, drum machine, synth bass, sleigh bells, nostalgic, bittersweet, festive, catchy chorus, modern polished mix',
+  'instrumental, British 80s synth pop Christmas song, new wave, 108 BPM, warm analog synth pads, synth bells, drum machine, synth bass, sleigh bells, nostalgic, bittersweet, festive, catchy chorus, modern polished mix',
   'instrumental, modern Christmas pop, retro Motown groove, 120 BPM, sleigh bells, glockenspiel, piano, punchy drums, bass, bright synths, handclaps, joyful, festive, warm, catchy chorus, polished modern pop production',
 ];
 

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /**
- * Renders the six DJ audition clips that ship with the app (src/radio/dj/previews/), so Listen
+ * Renders the DJ audition clips that ship with the app (src/radio/dj/previews/), so Listen
  * plays at once with no engine. Real pipeline: Qwen3-TTS through audio.cpp, each DJ's audition
  * style, the app's preview sentence. Loudness-matched (EBU R128, two passes), 64 kbps mono MP3.
  * Re-run after changing a DJ speaker, a style instruct, the preview sentence or the voice weights:
  * the app ignores a clip whose prompt hash no longer matches and voices that DJ live instead.
  *
- *   npm run build:dj-previews
+ *   npm run build:dj-previews [-- --dj santa]
  * Env: LVX_NEWS_VOICE_DIR (Qwen3-TTS CustomVoice folder), LVX_ENGINE_BINARY, LVX_MODEL_SPECS, FFMPEG.
  */
 import { spawnSync } from 'node:child_process';
@@ -41,13 +41,20 @@ function ffmpeg(args) {
 }
 
 const prompts = await loadDjPrompts();
+const args = process.argv.slice(2);
+if (args.length && (args.length !== 2 || args[0] !== '--dj' || !prompts.djs.some(dj => dj.id === args[1]))) {
+  throw new Error('Usage: npm run build:dj-previews [-- --dj <catalog-id>]');
+}
+const onlyDj = args[1];
+const manifestPath = join(PREVIEW_DIR, 'manifest.json');
+const previous = onlyDj ? JSON.parse(await readFile(manifestPath, 'utf8')) : null;
 await rm(WORK, { recursive: true, force: true });
 await mkdir(join(WORK, 'wav'), { recursive: true });
 const engine = new AudioCppEngine({ binary: BINARY, modelSpecs: SPECS, dataDir: WORK, ttsOnly: true, tts: { modelDir: VOICE } });
-const clips = [];
+const clips = previous ? previous.clips.filter(clip => clip.djId !== onlyDj) : [];
 try {
   await mkdir(PREVIEW_DIR, { recursive: true });
-  for (const dj of [...prompts.djs].sort((a, b) => a.id.localeCompare(b.id))) {
+  for (const dj of prompts.djs.filter(dj => !onlyDj || dj.id === onlyDj).sort((a, b) => a.id.localeCompare(b.id))) {
     const styleId = previewStyleFor(dj, prompts.styles);
     const style = prompts.styles.find((entry) => entry.id === styleId);
     const started = performance.now();
@@ -58,7 +65,7 @@ try {
     const { sampleRate, samples } = readWav(wav);
     if (samples[0].length / sampleRate < 2) throw new Error(`Audio for ${dj.id} is too short`);
     await writeFile(wavPath, wav);
-    // Two-pass loudness normalisation, so the six clips sit at the same level.
+    // Two-pass loudness normalisation, so the clips sit at the same level.
     const target = `I=${LOUDNESS.I}:TP=${LOUDNESS.TP}:LRA=${LOUDNESS.LRA}`;
     const measured = JSON.parse(ffmpeg(['-i', wavPath, '-af', `loudnorm=${target}:print_format=json`, '-f', 'null', '-']).match(/\{[\s\S]*?\}/g).at(-1));
     const file = `${dj.id}.mp3`;
@@ -74,5 +81,6 @@ try {
 }
 const total = clips.reduce((sum, clip) => sum + clip.sizeBytes, 0);
 if (total > MAX_SET_BYTES) throw new Error(`The preview set is ${total} bytes, over ${MAX_SET_BYTES}`);
-await writeFile(join(PREVIEW_DIR, 'manifest.json'), `${JSON.stringify({ version: 1, loudness: LOUDNESS, clips }, null, 2)}\n`);
+clips.sort((a, b) => a.djId.localeCompare(b.djId));
+await writeFile(manifestPath, `${JSON.stringify({ version: 1, loudness: LOUDNESS, clips }, null, 2)}\n`);
 console.log(`Wrote ${clips.length} clips, ${Math.round(total / 1024)} KB, to ${PREVIEW_DIR}`);

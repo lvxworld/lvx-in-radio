@@ -112,12 +112,24 @@ async function atomic(path, data) {
   await rename(`${path}.tmp`, path);
 }
 
+/** Santa's laugh is code-controlled, on his first turn only, before speech and caching. */
+function santaGreeting(turns, enabled) {
+  let first = true;
+  return turns.map(turn => {
+    if (turn.djId !== 'santa') return turn;
+    const text = turn.text.trimStart().replace(/^(?:ho(?:[\s,!?.—-]+|$)){2,}/i, '').trimStart();
+    const prefix = first && enabled ? 'Ho ho ho! ' : '';
+    first = false;
+    return { ...turn, text: prefix + text };
+  });
+}
+
 /** DJ orchestration, persistence, caching, writer and shared Qwen voice adapter. */
 export class DjDesk extends EventEmitter {
   #dataDir; #cacheDir; #settingsFile; #station; #engine; #model; #voice; #llm; #llmModelDir = null;
   #prompts; #freeMemory; #isWarm; #newsUrgent; #settings; #llmCommand;
   #lastLine = null; #last = null; #nextSlot = null; #preview = null; #tier = null; #active = null; #introduction = null; #introductionTimer = null; #modelPoll = null; #offModelEvents = null;
-  #states = new Map(); #openers = []; #writerStructures = []; #writerHumour = []; #closed = false; #ready = false; #missing = ['llm', 'voice'];
+  #santaBreaks = 0; #states = new Map(); #openers = []; #writerStructures = []; #writerHumour = []; #closed = false; #ready = false; #missing = ['llm', 'voice'];
 
   #slotEverySong; #bundledPreviews = new Map(); #previewsDir; #luxChoices = {}; #headlines; #newsAt = 0; #mentioned = new Set(); #luxCoHosts = {};
   constructor({ dataDir, cacheDir = join(dataDir, 'dj'), station, engine, modelSetup, voiceSetup, freeMemory = readMacMemory, newsUrgent = () => false, headlines = () => [], promptFolders, slotEverySong = false, isWarm, llmCommand = null, previewsDir } = {}) {
@@ -572,7 +584,10 @@ export class DjDesk extends EventEmitter {
     const styleId = context.styleId ?? styleFor(context.config), style = this.#prompts.styles.find((entry) => entry.id === styleId) ?? this.#prompts.styles.find((entry) => entry.id === 'generic');
     const coHostId = this.coHost(dj.id, styleId, context.coHostChoice).coHost;
     const hosts = [dj, this.#prompts.djs.find((entry) => entry.id === coHostId) ?? null];
-    const voices = hosts.filter(Boolean).map(host => [host.id, host.speaker, host.character, host.instruct ?? style.instruct]);
+    const santa = mode === 'slot' && hosts.some(host => host?.id === 'santa');
+    const greet = santa && this.#santaBreaks % 3 === 0;
+    // Distinct audio variants keep cached replays on the same cadence: Santa breaks 1, 4, 7 and so on.
+    const voices = hosts.filter(Boolean).map(host => [host.id, host.speaker, host.character, host.instruct ?? style.instruct, ...(santa && host.id === 'santa' ? [greet] : [])]);
     let key = context.cacheKey ?? createHash('sha256').update(JSON.stringify([context.next.id, dj.id, coHostId, LINE_VERSION, VOICE_VERSION, styleId, voices])).digest('hex');
     let wasReleased = false;
     const active = this.#active;
@@ -605,6 +620,7 @@ export class DjDesk extends EventEmitter {
           if ((typeof after === 'number' ? after : after?.availableBytes ?? 0) < 10 * 1024 ** 3) await this.#llm.stop();
         } else if (!line) line = await this.#lineText(context, style, 2, undefined, hosts);
         if (active.controller.signal.aborted) throw active.controller.signal.reason ?? new Error('DJ line cancelled');
+        if (santa) line.turns = santaGreeting(line.turns, greet);
         const clips = [];
         for (const turn of line.turns) {
           active.controller.signal.throwIfAborted();
@@ -620,6 +636,7 @@ export class DjDesk extends EventEmitter {
       active.controller.signal.throwIfAborted();
       outcome = { tier: cached.tier ?? this.#tier, source: cached.source, status: 'ready', durationSec: cached.durationSec };
       if (mode === 'slot') {
+        if (cached.turns?.some(turn => turn.djId === 'santa')) this.#santaBreaks += 1;
         this.#lastLine = { id: key, stationId: context.stationId, songId: context.next.id, djId: dj.id, style: styleId, text: cached.text, ...(cached.turns ? { turns: cached.turns } : {}), source: cached.source, audioId: key, durationSec: cached.durationSec, createdAt: cached.cachedAt ?? new Date().toISOString() };
         this.#openers.push(cached.text.split(/[.!?]/)[0]); this.#openers = this.#openers.slice(-6);
         state.songsSince = 0; state.target = this.#slotTarget(randomInt(1_000_000)); state.lastDjId = dj.id; state.offered = null;

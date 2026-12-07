@@ -82,13 +82,13 @@ http.createServer(async (req, res) => {
   const produce = async () => {
     await desk.configure({ enabled: true }); desk.consider(context);
     const until = Date.now() + 5000;
-    while (!desk.snapshot().last || !['armed', 'refused'].includes(desk.snapshot().introduction?.state)) {
+    while (desk.snapshot().last?.songId !== context.next.id || !['armed', 'refused'].includes(desk.snapshot().introduction?.state)) {
       assert.ok(Date.now() < until, `no Christmas break: ${JSON.stringify(desk.snapshot().last)}`);
       await delay(10);
     }
     return desk.snapshot().lastLine;
   };
-  return { desk, engine, produce, requests, headlineReads: () => headlineReads };
+  return { desk, engine, context, produce, requests, headlineReads: () => headlineReads };
 }
 
 test('Christmas gets Santa by default, pairs him with an existing host, preserves No DJ, and leaves DJs off', async t => {
@@ -227,7 +227,7 @@ for (const djId of ['santa', 'ryan']) {
       assert.equal(familySafe(line.text), true);
       assert.equal(f.headlineReads(), 0);
       const prompts = await loadDjPrompts();
-      const bank = prompts.fallback.christmas.map(template => template.replaceAll('{title}', title).replaceAll('{mood}', 'steady'));
+      const bank = prompts.fallback.christmas.map(template => (djId === 'santa' ? 'Ho ho ho! ' : '') + template.replaceAll('{title}', title).replaceAll('{mood}', 'steady'));
       assert.ok(bank.includes(line.text));
     });
   }
@@ -279,7 +279,7 @@ test('Christmas cache separates Santa from Ryan and includes the host voice inst
   assert.notEqual(previewPromptHash({ dj, style }), previewPromptHash({ dj: { ...dj, instruct: dj.instruct + ' Different.' }, style }));
 });
 
-test('seasonal live previews use each host instruction while bundled renders are deferred', async t => {
+test('seasonal live previews without a bundled clip use each host instruction', async t => {
   const f = await fixture(t);
   const prompts = await loadDjPrompts();
   const seasonal = prompts.djs.filter(dj => dj.onlyFor?.includes('christmas')).map(dj => dj.id);
@@ -319,4 +319,50 @@ test('picker and server exclude seasonal hosts on ordinary stations, including c
   assert.deepEqual(stations.get(xmas.id).coHost, { id: 'serena' });
   await radio.setDj(xmas.id, null);
   assert.equal(stationDj(stations.get(xmas.id)).dj, null);
+});
+
+test('Santa uses the approved deep uncle_fu voice and exact audition instruction', async () => {
+  const { djs } = await loadDjPrompts();
+  const santa = djs.find(dj => dj.id === 'santa');
+  assert.equal(santa.speaker, 'uncle_fu');
+  assert.equal(santa.instruct, "Speak as Santa Claus: a deep, warm, rich old man's voice, low and slightly husky, jolly and kind, with a big hearty belly laugh on 'Ho ho ho'. Unhurried, cosy storytelling by the fireplace, smiling, close to the microphone, American English.");
+});
+
+for (const mode of ['solo writer', 'duo writer', 'Santa co-host', 'template']) {
+  test(`${mode}: Santa greets on breaks 1, 4 and 7, never consecutively, including cached replays`, async t => {
+    const coHost = mode === 'Santa co-host';
+    const prefixed = turns.map((turn, i) => ({ ...turn, text: (i === (coHost ? 1 : 0) ? 'Ho ho ho! Ho ho! ' : '') + turn.text }));
+    const f = await fixture(t, {
+      ...(mode === 'template' ? { memory: 11 } : {}),
+      ...(mode === 'solo writer' ? { coHostChoice: null, answer: 'Ho ho ho! Ho ho! ' + turns.map(turn => turn.text).join(' ') } : { answer: JSON.stringify({ turns: prefixed }) }),
+      ...(coHost ? { djId: 'serena', coHostChoice: 'santa' } : {}),
+    });
+    const greeted = [];
+    for (let i = 0; i < 9; i += 1) {
+      // Changing station proves the cadence is not reset when tuning elsewhere.
+      f.context.stationId = 'christmas-' + i % 2;
+      f.context.current = { ...f.context.current, id: 'playing-' + i };
+      f.context.playbackTrackId = f.context.current.id;
+      const line = await f.produce();
+      assert.equal(line.source, mode === 'template' ? 'template' : 'llm');
+      const santa = line.turns.find(turn => turn.djId === 'santa');
+      assert.ok(santa);
+      greeted.push(santa.text.startsWith('Ho ho ho! '));
+      assert.equal((santa.text.match(/ho ho/gi) || []).length, i % 3 === 0 ? 1 : 0, 'no writer-supplied or doubled greeting');
+      for (const other of line.turns.filter(turn => turn.djId !== 'santa')) assert.doesNotMatch(other.text, /^ho ho/i);
+    }
+    assert.deepEqual(greeted, [true, false, false, true, false, false, true, false, false]);
+    assert.ok(f.engine.requests.length < 9, 'the cadence also works when audio is reused from cache');
+    for (const { request } of f.engine.requests) assert.equal(familySafe(request.text), true);
+  });
+}
+
+test('other DJs never receive Santa greetings on Christmas', async t => {
+  const f = await fixture(t, { djId: 'ryan', coHostChoice: 'serena' });
+  for (let i = 0; i < 6; i += 1) {
+    f.context.current = { ...f.context.current, id: 'playing-' + i };
+    f.context.playbackTrackId = f.context.current.id;
+    const line = await f.produce();
+    assert.ok(line.turns.every(turn => !/^ho ho/i.test(turn.text)));
+  }
 });
