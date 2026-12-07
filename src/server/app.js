@@ -1,9 +1,13 @@
 import { createReadStream } from 'node:fs';
-import { stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import http from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
 
 const MAX_BODY_BYTES = 64 * 1024;
+
+// The version the window shows. Read once, next to this file: the packaged app keeps
+// package.json inside app.asar at the same relative place.
+const VERSION = JSON.parse(await readFile(new URL('../../package.json', import.meta.url), 'utf8')).version;
 
 const CONTENT_TYPES = {
   '.css': 'text/css; charset=utf-8',
@@ -227,7 +231,7 @@ export function createApp({ station, uiDir, readGpu = async () => null, setup, l
       await station.setGenerationEnabled(enabled);
       sendJson(response, 200, { ok: true });
     },
-    'GET /api/engine': async (request, response) => sendJson(response, 200, await station.engineStatus()),
+    'GET /api/engine': async (request, response) => sendJson(response, 200, { ...(await station.engineStatus()), version: VERSION }),
     'GET /api/gpu': async (request, response) => sendJson(response, 200, { percent: await readGpu() }),
     'GET /api/events': (request, response) => streamEvents(station, request, response, () => ({ ...station.snapshot(), ...(season ? { season: season.snapshot() } : {}), ...(live ? { live:live.snapshot() } : {}), ...(news ? { news:news.snapshot() } : {}), ...(dj ? { dj:dj.snapshot() } : {}) }), season ? [season] : []),
   };
