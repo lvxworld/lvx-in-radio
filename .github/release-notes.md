@@ -1,8 +1,10 @@
 LVX in Radio v0.2.4 is the Christmas edition: a family Christmas station that arrives with the season and leaves on its own after Christmas Day.
 
-- **Christmas in Create.** Until local midnight between 25 and 26 December 2026, the Scenario box has a red XMAS switch. Turn it on and the sound is set for you: classic Christmas pop with sleigh bells, bells and big choruses, in one of three festive arrangements. The sound DNA and the energy dial are frozen, so there is nothing to set up: press Tune in. The one choice left is With vocals or Instrumental only. Turn XMAS off and the scenario you had comes back.
+- **Christmas in Create.** Until local midnight between 25 and 26 December 2026, the Scenario box has a red XMAS switch, off at first and glowing softly to be noticed. Turn it on and the sound is set for you: classic Christmas pop with sleigh bells, bells and big choruses, in one of three festive arrangements. The sound DNA and the energy dial are frozen, so there is nothing to set up: press Tune in. The one choice left is With vocals or Instrumental only. Turn XMAS off and the scenario you had comes back.
 - **Santa.** Christmas stations are hosted by Santa Claus, and, when you choose a duo, one of the existing hosts as his co-host. Their lines are written like any other DJ, from a Christmas set of themes and words, and are kept fit for children.
 - **Create dressed for the season.** While XMAS is on, a snowflake fills the centre of the scenario wheel, Create turns from amber to red, the title gains a handwritten "when it's Xmas", a gunmetal and silver seal marks the sound as set for Christmas, and light snow falls behind the window. The snow pauses when the window is hidden or minimised, becomes a still picture when the system asks for reduced motion, and keeps the battery work of v0.2.3.
+- **A tree on the dial.** On air, your Christmas stations are marked on the FM scale by a small green tree.
+- **The version, at a glance.** The window shows the app version, small, at the right of its title bar.
 - **Christmas stays yours.** The edition ends at that same midnight, and the switch and the decorations leave Create. Christmas stations, their songs and Christmas Lux codes keep playing and generating with the same sound after the 26th, and a Christmas code opened later still works.
 
 ### Contributors
