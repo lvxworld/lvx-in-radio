@@ -524,11 +524,11 @@ test('the mini generation dial receives the same action, hints and progress as O
 
 test('the off XMAS key breathes only opacity around a fixed shadow and stays static with reduced motion', async () => {
   const css = await readFile(new URL('../src/ui/assets/christmas.css', import.meta.url), 'utf8');
-  assert.match(css, /\.xmas-btn\.off \.xmas-key::after\s*\{[^}]*box-shadow:\s*0 0 12px 2px rgba\(224,87,75,\.55\)/);
+  assert.match(css, /\.xmas-btn\.off \.xmas-key::after\s*\{[^}]*box-shadow:\s*0 0 14px 4px rgba\(255,120,104,\.7\), 0 0 0 1px rgba\(255,120,104,\.45\)/);
   assert.match(css, /animation:\s*xmas-key-breathe 2\.8s ease-in-out infinite alternate/);
   const frames = css.match(/@keyframes xmas-key-breathe\s*\{\s*from\s*\{([^}]*)\}\s*to\s*\{([^}]*)\}/);
   assert.ok(frames);
-  assert.equal(frames[1].trim(), 'opacity:.12;');
-  assert.equal(frames[2].trim(), 'opacity:.6;');
-  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{\s*\.xmas-btn\.off \.xmas-key::after\s*\{[^}]*animation:none;[^}]*opacity:\.3;/);
+  assert.equal(frames[1].trim(), 'opacity:.2;');
+  assert.equal(frames[2].trim(), 'opacity:.95;');
+  assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{\s*\.xmas-btn\.off \.xmas-key::after\s*\{[^}]*animation:none;[^}]*opacity:\.45;/);
 });
