@@ -1598,11 +1598,12 @@ test('no model still plays Lux and stored songs, and starts no engine', async ()
   await radio.close();
 });
 
-test('the API reports the engine, and a refused station is a clear error', async () => {
+test('the API reports the engine version and its missing files, and a refused station is a clear error', async () => {
   const { radio } = await radioWithoutModel();
   const server = createApp({ station: radio, uiDir: join(root, 'ui') });
   const address = await listen(server);
-  assert.deepEqual(await (await fetch(`${address}/api/engine`)).json(), { ready: false, missing: [MODEL_FILES[0]] });
+  const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.deepEqual(await (await fetch(`${address}/api/engine`)).json(), { ready: false, missing: [MODEL_FILES[0]], version });
   const refused = await fetch(`${address}/api/prepare`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ config }) });
   assert.equal(refused.status, 409);
   server.closeAllConnections();
