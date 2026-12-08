@@ -364,7 +364,7 @@ test('Lux and listener lines for the same song id never share a cache entry', as
 test('the API takes LVX station ids and SSE carries dj and djChosen on every non-News station', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'lvx-lux-dj-api-'));
   await writeFile(join(root, 'stations.json'), JSON.stringify([{ id: 'mine', k: 3, name: 'Mine', config: { ...listenerConfig, mix: { Rock: 100 } }, firstSeed: 5 }]));
-  const config = loadConfig({ LVX_DATA_DIR: root, LVX_PORT: '0', LVX_NEWS_VOICE_DIR: join(root, 'voice') }, { modelDir: join(root, 'models'), engineBinary: join(root, 'missing'), modelSpecs: root, luxDir: join(root, 'lux') });
+  const config = loadConfig({ LVX_UPDATE_URL: 'http://127.0.0.1:1/latest', LVX_DATA_DIR: root, LVX_PORT: '0', LVX_NEWS_VOICE_DIR: join(root, 'voice') }, { modelDir: join(root, 'models'), engineBinary: join(root, 'missing'), modelSpecs: root, luxDir: join(root, 'lux') });
   const radio = await startRadio(config, { wrapEngine: () => ({ run() { throw new Error('No inference expected'); }, async abort() {}, async stop() {} }) });
   t.after(async () => { await radio.close(); await rm(root, { recursive: true, force: true }); });
   const post = (body) => fetch(`${radio.address}/api/dj/settings`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });

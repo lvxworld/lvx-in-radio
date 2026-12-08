@@ -88,7 +88,7 @@ function streamEvents(station, request, response, snapshot = () => station.snaps
   });
   const send = () => response.write(`data: ${JSON.stringify(snapshot())}\n\n`);
   send();
-  // The season changes on its own clock, so it wakes the stream as the station does.
+  // Independent services wake the stream when their snapshot changes.
   const sources = [station, ...also];
   for (const source of sources) source.on('change', send);
   request.once('close', () => {
@@ -100,7 +100,7 @@ function streamEvents(station, request, response, snapshot = () => station.snaps
  * Local API and UI host. Electron can run this unchanged from its main process
  * and point a window at the returned address.
  */
-export function createApp({ station, uiDir, readGpu = async () => null, setup, live, news, voice, dj, season }) {
+export function createApp({ station, uiDir, readGpu = async () => null, setup, live, news, voice, dj, season, update }) {
   const requireVoice = () => {
     if (!voice) throw new HttpError(503, 'The news voice setup is unavailable.');
     return voice;
@@ -231,9 +231,16 @@ export function createApp({ station, uiDir, readGpu = async () => null, setup, l
       await station.setGenerationEnabled(enabled);
       sendJson(response, 200, { ok: true });
     },
+    'POST /api/update/dismiss': async (request, response) => {
+      const body = await readJson(request);
+      if (typeof body?.version !== 'string') throw new HttpError(400, 'Expected update version');
+      if (!update) throw new HttpError(503, 'The update check is unavailable.');
+      await update.dismiss(body.version);
+      response.writeHead(204); response.end();
+    },
     'GET /api/engine': async (request, response) => sendJson(response, 200, { ...(await station.engineStatus()), version: VERSION }),
     'GET /api/gpu': async (request, response) => sendJson(response, 200, { percent: await readGpu() }),
-    'GET /api/events': (request, response) => streamEvents(station, request, response, () => ({ ...station.snapshot(), ...(season ? { season: season.snapshot() } : {}), ...(live ? { live:live.snapshot() } : {}), ...(news ? { news:news.snapshot() } : {}), ...(dj ? { dj:dj.snapshot() } : {}) }), season ? [season] : []),
+    'GET /api/events': (request, response) => streamEvents(station, request, response, () => ({ ...station.snapshot(), ...(season ? { season: season.snapshot() } : {}), ...(update ? { update: update.snapshot() } : {}), ...(live ? { live:live.snapshot() } : {}), ...(news ? { news:news.snapshot() } : {}), ...(dj ? { dj:dj.snapshot() } : {}) }), [season, update].filter(Boolean)),
   };
 
   const serveAudio = async (request, response, trackId, mediaKey) => {

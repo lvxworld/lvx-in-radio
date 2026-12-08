@@ -12,7 +12,7 @@ window.LvxRadio = {
       error.status = response.status; error.body = failure;   // a refusal may carry a machine-readable reason
       throw error;
     }
-    return response.json();
+    return response.status === 204 ? null : response.json();
   },
 
   tune(config, options = {}) {

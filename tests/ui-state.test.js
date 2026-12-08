@@ -534,3 +534,44 @@ test('the off XMAS key breathes only opacity around a fixed shadow and stays sta
   assert.equal(frames[2].trim(), 'opacity:.95;');
   assert.match(css, /@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{\s*\.xmas-btn\.off \.xmas-key::after\s*\{[^}]*animation:none;[^}]*opacity:\.45;/);
 });
+
+test('the update notice follows SSE on On air and Create and Later dismisses exactly that version', async () => {
+  const { component: c, api } = christmasView();
+  const calls = [];
+  api.post = async (path, body) => { calls.push({ path, body }); return null; };
+  const update = { available: true, version: '0.2.9', current: '0.2.4', url: 'https://github.com/lvxworld/lvx-in-radio/releases/tag/v0.2.9' };
+  c.applySnapshot({ stations: [], tracks: [], stationId: null, update });
+  for (const screen of ['air', 'create']) {
+    c.state.screen = screen;
+    const view = c.renderVals();
+    assert.equal(view.updateOpen, true);
+    assert.equal(view.updateVersion, update.version);
+    assert.equal(view.updateCurrent, update.current);
+    assert.equal(view.updateUrl, update.url);
+  }
+  await c.renderVals().updateLater();
+  assert.deepEqual(plain(calls), [{ path: '/api/update/dismiss', body: { version: '0.2.9' } }]);
+  assert.equal(c.renderVals().updateOpen, false);
+});
+
+test('update dismissal errors are silent and a late dismissal cannot hide a newer notice', async () => {
+  const { component: c, api } = christmasView();
+  c.state.update = { available: true, version: '0.2.9', current: '0.2.4', url: 'https://github.com/lvxworld/lvx-in-radio/releases/tag/v0.2.9' };
+  let toasts = 0; c.toastMsg = () => toasts++;
+  api.post = async () => { throw new Error('offline'); };
+  await assert.doesNotReject(c.renderVals().updateLater());
+  assert.equal(toasts, 0); assert.equal(c.renderVals().updateOpen, true);
+  let finish;
+  api.post = () => new Promise(resolve => { finish = resolve; });
+  const dismiss = c.renderVals().updateLater();
+  c.applySnapshot({ stations: [], tracks: [], stationId: null, update: { ...c.state.update, version: '0.2.10' } });
+  finish(null); await dismiss;
+  assert.equal(c.renderVals().updateOpen, true); assert.equal(c.renderVals().updateVersion, '0.2.10');
+});
+
+test('the radio client accepts a successful HTTP 204 without trying to parse an empty JSON body', async () => {
+  const client = await readFile(new URL('../src/ui/assets/radio-client.js', import.meta.url), 'utf8');
+  const context = vm.createContext({ window: {}, fetch: async () => ({ ok: true, status: 204, json: () => { throw new Error('empty body'); } }) });
+  vm.runInContext(client, context);
+  assert.equal(await context.window.LvxRadio.post('/api/update/dismiss', { version: '0.2.9' }), null);
+});

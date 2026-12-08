@@ -13,7 +13,7 @@ const STUB_ENGINE = { run() { throw new Error('No inference expected'); }, async
 
 test('startRadio wraps the shared engine and closes the wrapper without launching the real engine', async t => {
   const root = await mkdtemp(join(tmpdir(), 'lvx-start-radio-'));
-  const config = loadConfig({ LVX_DATA_DIR: root, LVX_PORT: '0', LVX_NEWS_VOICE_DIR: join(root, 'voice') }, { modelDir: join(root, 'models'), engineBinary: join(root, 'missing'), modelSpecs: root, luxDir: join(root, 'lux') });
+  const config = loadConfig({ LVX_UPDATE_URL: 'http://127.0.0.1:1/latest', LVX_DATA_DIR: root, LVX_PORT: '0', LVX_NEWS_VOICE_DIR: join(root, 'voice') }, { modelDir: join(root, 'models'), engineBinary: join(root, 'missing'), modelSpecs: root, luxDir: join(root, 'lux') });
   let stopped = 0, wrapped = 0;
   const radio = await startRadio(config, { wrapEngine(real) {
     assert.ok(real instanceof AudioCppEngine); wrapped++;
@@ -34,7 +34,7 @@ async function startAt(t, iso) {
   const previous = process.env.LVX_NOW;
   process.env.LVX_NOW = iso;
   try {
-    const config = loadConfig({ LVX_DATA_DIR: root, LVX_PORT: '0', LVX_NEWS_VOICE_DIR: join(root, 'voice') }, { modelDir: join(root, 'models'), engineBinary: join(root, 'missing'), modelSpecs: root, luxDir: join(root, 'lux') });
+    const config = loadConfig({ LVX_UPDATE_URL: 'http://127.0.0.1:1/latest', LVX_DATA_DIR: root, LVX_PORT: '0', LVX_NEWS_VOICE_DIR: join(root, 'voice') }, { modelDir: join(root, 'models'), engineBinary: join(root, 'missing'), modelSpecs: root, luxDir: join(root, 'lux') });
     const radio = await startRadio(config, { wrapEngine: () => STUB_ENGINE });
     t.after(async () => {
       await radio.close();
@@ -88,3 +88,26 @@ for (const [label, local, active] of [
     assert.ok(Array.isArray(payload.stations), 'the station snapshot keeps its place on the payload');
   });
 }
+
+test('startup checks the configured local release URL and publishes the package version on SSE', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'lvx-start-update-'));
+  let requests = 0;
+  const releases = http.createServer((_request, response) => {
+    requests++; response.setHeader('content-type', 'application/json');
+    response.end(JSON.stringify({ tag_name: 'v99.0.0', html_url: 'https://github.com/lvxworld/lvx-in-radio/releases/tag/v99.0.0' }));
+  });
+  await new Promise(resolve => releases.listen(0, '127.0.0.1', resolve));
+  t.after(() => { releases.closeAllConnections(); releases.close(); });
+  const url = `http://127.0.0.1:${releases.address().port}/latest`;
+  const config = loadConfig({ LVX_DATA_DIR: root, LVX_PORT: '0', LVX_UPDATE_URL: url, LVX_NEWS_VOICE_DIR: join(root, 'voice') }, { modelDir: join(root, 'models'), engineBinary: join(root, 'missing'), modelSpecs: root, luxDir: join(root, 'lux') });
+  assert.deepEqual(config.update, { path: join(root, 'update.json'), url });
+  const radio = await startRadio(config, { wrapEngine: () => STUB_ENGINE });
+  t.after(async () => { await radio.close(); await rm(root, { recursive: true, force: true }); });
+  let payload;
+  const until = Date.now() + 2000;
+  do { payload = await firstEvent(radio.address); } while (!payload.update?.available && Date.now() < until);
+  assert.equal(payload.update.available, true);
+  assert.equal(payload.update.version, '99.0.0');
+  assert.equal(payload.update.current, (await (await fetch(radio.address + '/api/engine')).json()).version);
+  assert.equal(requests, 1);
+});

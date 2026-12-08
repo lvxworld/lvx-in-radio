@@ -5,6 +5,7 @@ LVX in Radio v0.2.4 is the Christmas edition: a family Christmas station that ar
 - **Create dressed for the season.** While XMAS is on, a snowflake fills the centre of the scenario wheel, Create turns from amber to red, the title gains a handwritten "when it's Xmas", a gunmetal and silver seal marks the sound as set for Christmas, and light snow falls behind the window. The snow pauses when the window is hidden or minimised, becomes a still picture when the system asks for reduced motion, and keeps the battery work of v0.2.3.
 - **A tree on the dial.** On air, your Christmas stations are marked on the FM scale by a small green tree.
 - **The version, at a glance.** The window shows the app version, small, at the right of its title bar.
+- **New versions, announced.** When a newer LVX in Radio is released, a small card says so, with Download, which opens the release page, and Later. Nothing is downloaded or installed for you, and Later keeps that version quiet until a newer one comes out.
 - **Christmas stays yours.** The edition ends at that same midnight, and the switch and the decorations leave Create. Christmas stations, their songs and Christmas Lux codes keep playing and generating with the same sound after the 26th, and a Christmas code opened later still works.
 
 ### Contributors

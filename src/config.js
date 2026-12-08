@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { RELEASES_URL } from './update-check.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const LUX = resolve(ROOT, '../lux-in-music');
@@ -18,6 +19,7 @@ export function loadConfig(env = process.env, overrides = {}) {
     uiDir: join(ROOT, 'src/ui'),
     libraryDir: join(dataDir, 'library'),
     stationsFile: join(dataDir, 'stations.json'),
+    update: { path: join(dataDir, 'update.json'), url: env.LVX_UPDATE_URL ?? RELEASES_URL },
     liveRadio: { path: join(dataDir, 'live-radio.json'), defaultUrl: env.LVX_STATION_CATALOG_URL ?? DEFAULT_STATION_CATALOG_URL },
     news: {
       path: join(dataDir, 'news.json'),

@@ -113,7 +113,7 @@ test('another style than the DJ audition style takes the live path', async (t) =
 
 test('GET /dj-audio/<clip sha> serves the bundled MP3 with byte ranges', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'lvx-dj-bundle-api-'));
-  const config = loadConfig({ LVX_DATA_DIR: root, LVX_PORT: '0', LVX_NEWS_VOICE_DIR: join(root, 'voice') }, { modelDir: join(root, 'models'), engineBinary: join(root, 'missing'), modelSpecs: root, luxDir: join(root, 'lux') });
+  const config = loadConfig({ LVX_UPDATE_URL: 'http://127.0.0.1:1/latest', LVX_DATA_DIR: root, LVX_PORT: '0', LVX_NEWS_VOICE_DIR: join(root, 'voice') }, { modelDir: join(root, 'models'), engineBinary: join(root, 'missing'), modelSpecs: root, luxDir: join(root, 'lux') });
   const radio = await startRadio(config, { wrapEngine: () => ({ run() { throw new Error('No inference expected'); }, async abort() {}, async stop() {} }) });
   t.after(async () => { await radio.close(); await rm(root, { recursive: true, force: true }); });
   const post = await fetch(`${radio.address}/api/dj/preview`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ djId: 'sohee', style: 'relax' }) });

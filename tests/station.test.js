@@ -1516,7 +1516,7 @@ test('loadConfig keeps its defaults without overrides', () => {
 
 test('startRadio serves the API and closes', async () => {
   const empty = join(root, 'empty');
-  const radio = await startRadio({ ...loadConfig({}, { dataDir: empty, luxDir: join(root, 'no-lux'), modelDir: join(root, 'no-model') }), port: 0 });
+  const radio = await startRadio({ ...loadConfig({ LVX_UPDATE_URL: 'http://127.0.0.1:1/latest' }, { dataDir: empty, luxDir: join(root, 'no-lux'), modelDir: join(root, 'no-model') }), port: 0 });
   const response = await fetch(`${radio.address}/api/gpu`);
   assert.equal(response.status, 200);
   await radio.close();

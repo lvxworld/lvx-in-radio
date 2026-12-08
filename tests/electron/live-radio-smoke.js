@@ -31,7 +31,7 @@ try {
   const document={schemaVersion:1,stations:[{id:'lux-drone',name:'LVX Drone',genre:'Drone',tracks:[{id:'broken',title:'broken',url:'drone/broken.mp3'},{id:'first',title:'first',url:'drone/first.mp3'}]}]};
   const files=new Map([['/drone/broken.mp3',join(music,'drone/broken.mp3')],['/drone/first.mp3',join(music,'drone/first.mp3')]]);
   const folder=createFeedFixture(document,files);host=folder.server;const source=await listen(host);
-  radio=await startRadio({...loadConfig({LVX_STATION_CATALOG_URL:source+'/catalog.json'},{dataDir:join(data,'state'),modelDir:join(data,'no-model'),engineBinary:join(data,'no-engine'),modelSpecs:join(data,'no-specs')}),port:0});
+  radio=await startRadio({...loadConfig({LVX_UPDATE_URL:'http://127.0.0.1:1/latest',LVX_STATION_CATALOG_URL:source+'/catalog.json'},{dataDir:join(data,'state'),modelDir:join(data,'no-model'),engineBinary:join(data,'no-engine'),modelSpecs:join(data,'no-specs')}),port:0});
   window=new BrowserWindow({show:false,width:1120,height:720,useContentSize:true,webPreferences:{contextIsolation:true,sandbox:true,nodeIntegration:false,backgroundThrottling:false,preload:join(root,'src/electron/preload.cjs')}});
   window.webContents.setAudioMuted(true);
   window.webContents.on('console-message',(event,level,message)=>{if(level===3)errors.push(message);});

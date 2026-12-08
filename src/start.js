@@ -19,6 +19,8 @@ import { writeNewsScript } from './radio/news/news-writer.js';
 import { createSynthesizer, renderParts, STYLES, VOICE_MODEL_ID } from './radio/news/news-voice.js';
 import { DjDesk } from './radio/dj/dj-desk.js';
 import { createApp, listen } from './server/app.js';
+import { UpdateCheck } from './update-check.js';
+import metadata from '../package.json' with { type: 'json' };
 
 /** Starts the whole radio. Both the command line and the desktop app run this. */
 export async function startRadio(config, { wrapEngine = engine => engine } = {}) {
@@ -86,12 +88,15 @@ export async function startRadio(config, { wrapEngine = engine => engine } = {})
   await dj.load();
   station.attachDJ(dj);
   const season = new Season();
-  const server = createApp({ station, uiDir: config.uiDir, readGpu: readGpuPercent, setup, live, news, voice, dj, season });
+  const update = new UpdateCheck({ current: metadata.version, ...config.update });
+  await update.load();
+  const server = createApp({ station, uiDir: config.uiDir, readGpu: readGpuPercent, setup, live, news, voice, dj, season, update });
   const address = await listen(server, config.port);
 
   live.start();
   news.start();
   season.start();
+  update.start();
 
   return {
     address,
@@ -101,6 +106,7 @@ export async function startRadio(config, { wrapEngine = engine => engine } = {})
       server.closeAllConnections();
       server.close();
       season.close();
+      update.close();
       await Promise.all([live.close(), news.close(), voice.close(), djModel.close(), setup.close(), station.close()]);
     },
   };
