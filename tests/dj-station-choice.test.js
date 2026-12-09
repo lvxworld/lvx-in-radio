@@ -15,7 +15,7 @@ const edm = { mix: { EDM: 80, Techno: 20 }, energy: 80, bpm: 126, dark: 40, melo
 const pop = { mix: { Pop: 100 }, energy: 60, bpm: 104, dark: 20, melody: true, mood: 'bright', seed: 33 };
 
 async function boot(root) {
-  const config = loadConfig({ LVX_DATA_DIR: root, LVX_PORT: '0', LVX_NEWS_VOICE_DIR: join(root, 'voice') }, { modelDir: join(root, 'models'), engineBinary: join(root, 'missing'), modelSpecs: root, luxDir: join(root, 'lux') });
+  const config = loadConfig({ LVX_UPDATE_URL: 'http://127.0.0.1:1/latest', LVX_DATA_DIR: root, LVX_PORT: '0', LVX_NEWS_VOICE_DIR: join(root, 'voice') }, { modelDir: join(root, 'models'), engineBinary: join(root, 'missing'), modelSpecs: root, luxDir: join(root, 'lux') });
   return startRadio(config, { wrapEngine: () => ({ run() { throw new Error('No inference expected'); }, async abort() {}, async stop() {} }) });
 }
 

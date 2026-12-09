@@ -6,8 +6,10 @@ import { wavDurationSeconds } from '../engine/wav.js';
 import { ModelMissingError } from '../engine/availability.js';
 import { scoreFromPlan } from './instrumental.js';
 import { bucketFor } from './library.js';
+import { lockChristmas } from './christmas-lock.js';
 import { buildStyle, validateConfig } from './style.js';
-import { DJ_IDS, stationCoHostChoice, stationDj, styleFor } from './dj/dj-style.js';
+import { CHRISTMAS_DJ_IDS, DJ_IDS, stationCoHostChoice, stationDj, styleFor } from './dj/dj-style.js';
+import { CHRISTMAS_TITLES, isChristmas } from '../ui/assets/christmas.js';
 
 const SEMANTIC_FRAMES_PER_SECOND = 25;
 const MIN_TRACK_SECONDS = 60;
@@ -41,7 +43,7 @@ export function directRequest(config, seed) {
     lyrics: '[instrumental]',
     seed,
     options: {
-      style: buildStyle(config),
+      style: buildStyle({ ...config, seed }),
       cot: config.instrumental ? 'full' : 'off',
       export_semantic: 'true',
       semantic_min_tokens: String(MIN_TRACK_SECONDS * SEMANTIC_FRAMES_PER_SECOND),
@@ -115,9 +117,13 @@ export class RadioStation extends EventEmitter {
   async tune(config, { fromLibrary = false, stationId, identity = {}, paused = false } = {}) {
     await this.#dj?.cancel('station changed');
     const lux = this.#catalog?.station(stationId) ?? null;
-    if (!lux) validateConfig(config);
+    if (!lux) {
+      config = lockChristmas(config);
+      validateConfig(config);
+    }
     const saved = stationId && !lux ? this.#stations.get(stationId) : null;
     if (stationId && !lux && !saved) throw new RangeError('Unknown station');
+    if (isChristmas(saved?.config) && !isChristmas(config)) throw new TypeError('Christmas has a fixed sound');
     await this.#refreshModel();
     if (!lux && !fromLibrary) {
       if (!this.#modelReady) throw new ModelMissingError();
@@ -183,6 +189,10 @@ export class RadioStation extends EventEmitter {
     if (!DJ_IDS.includes(djId) && djId !== null && djId !== 'default') throw new RangeError('Unknown DJ');
     if (role !== 'dj' && role !== 'coHost') throw new RangeError('Unknown DJ role');
     const lux = this.#catalog?.station(id);
+    const record = lux ?? this.#stations.get(id);
+    if (CHRISTMAS_DJ_IDS.includes(djId) && record && !isChristmas(record.config)) {
+      throw new RangeError('This host is only on Christmas stations');
+    }
     if (lux) {
       // LVX choices live in dj-settings.json, never in stations.json.
       if (!this.#dj?.setLuxDj) throw new RangeError('Unknown station');
@@ -192,7 +202,6 @@ export class RadioStation extends EventEmitter {
       this.emit('change');
       return result;
     }
-    const record = this.#stations.get(id);
     if (!record) throw new RangeError('Unknown station');
     await this.#stations.setDj(id, djId, role);
     if (this.#session?.station.id === id) await this.#dj?.cancel('station DJ changed');
@@ -206,6 +215,7 @@ export class RadioStation extends EventEmitter {
    * changes on air: the listener tunes in when they want, from the library.
    */
   async prepare(config, { identity = {} } = {}) {
+    config = lockChristmas(config);
     validateConfig(config);
     await this.#refreshModel();
     if (!this.#modelReady) throw new ModelMissingError();
@@ -216,7 +226,7 @@ export class RadioStation extends EventEmitter {
       station,
       config,
       seed: config.seed ?? randomInt(MAX_SEED),
-      title: TITLES[this.#library.size % TITLES.length],
+      title: this.#titleFor(config, this.#library.size),
       status: 'waiting',
       startedAt: null,
       estimateSec: this.#estimateFor(config),
@@ -282,9 +292,11 @@ export class RadioStation extends EventEmitter {
 
   /** Applies to songs not yet started: a running generation cannot change. */
   steer(config) {
+    config = lockChristmas(config);
     validateConfig(config);
     const session = this.#requireSession();
     if (session.lux) return;
+    if (isChristmas(session.config) && !isChristmas(config)) throw new TypeError('Christmas has a fixed sound');
     session.config = config;
     this.#stations.touch(session.station, { config }).catch((error) => console.error(error.message));
     const tail = session.tracks.at(-1);
@@ -702,12 +714,17 @@ export class RadioStation extends EventEmitter {
     });
   }
 
+  #titleFor(config, n) {
+    const titles = isChristmas(config) ? CHRISTMAS_TITLES : TITLES;
+    return titles[n % titles.length];
+  }
+
   #queueNewSong(session) {
     session.newSongs += 1;
     session.tracks.push({
       id: randomUUID(),
       seed: session.seed + session.newSongs - 1,
-      title: TITLES[(this.#library.size + session.newSongs - 1) % TITLES.length],
+      title: this.#titleFor(session.config, this.#library.size + session.newSongs - 1),
       status: 'queued',
       source: 'new',
       generation: session.config,

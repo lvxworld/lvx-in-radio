@@ -1,3 +1,5 @@
+import { CHRISTMAS_SCENARIO, christmasStyle, isChristmas } from '../ui/assets/christmas.js';
+
 const GENRES_SOUND = {
   Pop: {
     label: 'pop',
@@ -182,6 +184,13 @@ function colorWords(dark) {
   return 'warm';
 }
 
+/** A vocal mode is on, off, or unset; anything else must not reach the style prompt. */
+export function assertInstrumental(instrumental) {
+  if (instrumental !== undefined && typeof instrumental !== 'boolean') {
+    throw new TypeError('Instrumental must be on or off');
+  }
+}
+
 /** Rejects anything the style prompt cannot honestly represent. */
 export function validateConfig(config) {
   const { mix, energy, bpm, dark, melody, mood, scenario, flavors = [], hint, seed, instrumental } = config ?? {};
@@ -195,9 +204,9 @@ export function validateConfig(config) {
     throw new TypeError(`BPM must be between ${MIN_BPM} and ${MAX_BPM}`);
   }
   if (typeof melody !== 'boolean') throw new TypeError('Melody must be on or off');
-  if (instrumental !== undefined && typeof instrumental !== 'boolean') throw new TypeError('Instrumental must be on or off');
+  assertInstrumental(instrumental);
   if (typeof mood !== 'string') throw new TypeError('Mood must be text');
-  if (scenario !== undefined && !SCENARIO_MOOD[scenario]) throw new TypeError('Unknown scenario');
+  if (scenario !== undefined && !SCENARIO_MOOD[scenario] && scenario !== CHRISTMAS_SCENARIO) throw new TypeError('Unknown scenario');
   if (!Array.isArray(flavors) || flavors.some((flavor) => !FLAVORS[flavor])) {
     throw new TypeError('Unknown flavor');
   }
@@ -249,7 +258,9 @@ function soundWords(shares) {
  * in proportion to the mix, then melody, arc and mix. The length stays bounded
  * because the sound slots are fixed.
  */
-export function buildStyle({ mix, energy, bpm, dark, melody, mood, scenario, flavors = [], hint, instrumental }) {
+export function buildStyle(config) {
+  if (isChristmas(config)) return christmasStyle(config);
+  const { mix, energy, bpm, dark, melody, mood, scenario, flavors = [], hint, instrumental } = config;
   const shares = sharesOf(mix);
   const isDance = DANCE_GENRES.includes(shares[0].name);
   return [

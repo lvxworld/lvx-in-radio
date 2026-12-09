@@ -124,7 +124,7 @@ test('1 to 1 on Lux: the first song after tuning already gets its DJ', async (t)
 
 // 3. Defaults vs explicit None, persisted in dj-settings.json only.
 test('the four LVX stations default by style and listener stations default by their strongest genre', async (t) => {
-  assert.deepEqual(STYLE_DEFAULT_DJ, { relax: 'sohee', edm: 'vivian', rock: 'dylan', pop: 'aiden', generic: null });
+  assert.deepEqual(STYLE_DEFAULT_DJ, { relax: 'sohee', edm: 'vivian', rock: 'dylan', pop: 'aiden', generic: null, christmas: 'santa' });
   const f = await rig(t);
   for (const [id, dj] of [['lux-edm', 'vivian'], ['lux-rock', 'dylan'], ['lux-pop', 'aiden'], ['lux-relax', 'sohee']]) {
     assert.deepEqual({ dj: snapStation(f, id).dj, djChosen: snapStation(f, id).djChosen }, { dj, djChosen: false }, id);
@@ -364,7 +364,7 @@ test('Lux and listener lines for the same song id never share a cache entry', as
 test('the API takes LVX station ids and SSE carries dj and djChosen on every non-News station', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'lvx-lux-dj-api-'));
   await writeFile(join(root, 'stations.json'), JSON.stringify([{ id: 'mine', k: 3, name: 'Mine', config: { ...listenerConfig, mix: { Rock: 100 } }, firstSeed: 5 }]));
-  const config = loadConfig({ LVX_DATA_DIR: root, LVX_PORT: '0', LVX_NEWS_VOICE_DIR: join(root, 'voice') }, { modelDir: join(root, 'models'), engineBinary: join(root, 'missing'), modelSpecs: root, luxDir: join(root, 'lux') });
+  const config = loadConfig({ LVX_UPDATE_URL: 'http://127.0.0.1:1/latest', LVX_DATA_DIR: root, LVX_PORT: '0', LVX_NEWS_VOICE_DIR: join(root, 'voice') }, { modelDir: join(root, 'models'), engineBinary: join(root, 'missing'), modelSpecs: root, luxDir: join(root, 'lux') });
   const radio = await startRadio(config, { wrapEngine: () => ({ run() { throw new Error('No inference expected'); }, async abort() {}, async stop() {} }) });
   t.after(async () => { await radio.close(); await rm(root, { recursive: true, force: true }); });
   const post = (body) => fetch(`${radio.address}/api/dj/settings`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });

@@ -653,6 +653,9 @@
   box-shadow: 0 0 20px color-mix(in srgb, var(--signal) 45%, transparent);
 }
 
+a.signal-card-go { display:flex; align-items:center; justify-content:center; text-decoration:none; }
+a.signal-card-go:hover { color:#121110; }
+
 .signal-card-go:hover {
   filter: brightness(1.08);
 }

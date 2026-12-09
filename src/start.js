@@ -11,6 +11,7 @@ import { LuxCatalog, RESERVED_FREQUENCIES } from './radio/lux-catalog.js';
 import { LiveRadio } from './radio/live-radio.js';
 import { RadioStation } from './radio/station.js';
 import { StationStore } from './radio/stations.js';
+import { Season } from './radio/season.js';
 import { NEWS_FEEDS, fetchFrom, probeFeed } from './radio/news/news-feed.js';
 import { NEWS_STATION, NewsDesk } from './radio/news/news-desk.js';
 import { mixBulletin } from './radio/news/news-mix.js';
@@ -18,6 +19,8 @@ import { writeNewsScript } from './radio/news/news-writer.js';
 import { createSynthesizer, renderParts, STYLES, VOICE_MODEL_ID } from './radio/news/news-voice.js';
 import { DjDesk } from './radio/dj/dj-desk.js';
 import { createApp, listen } from './server/app.js';
+import { UpdateCheck } from './update-check.js';
+import metadata from '../package.json' with { type: 'json' };
 
 /** Starts the whole radio. Both the command line and the desktop app run this. */
 export async function startRadio(config, { wrapEngine = engine => engine } = {}) {
@@ -84,11 +87,16 @@ export async function startRadio(config, { wrapEngine = engine => engine } = {})
   const dj = new DjDesk({ dataDir: config.engine.dataDir, station, engine, modelSetup: djModel, voiceSetup: voice, newsUrgent: () => news.isUrgent(), headlines: () => news.headlines(), slotEverySong: config.demoDjEverySong === true, llmCommand: config.djLlmCommand ?? null });
   await dj.load();
   station.attachDJ(dj);
-  const server = createApp({ station, uiDir: config.uiDir, readGpu: readGpuPercent, setup, live, news, voice, dj });
+  const season = new Season();
+  const update = new UpdateCheck({ current: metadata.version, ...config.update });
+  await update.load();
+  const server = createApp({ station, uiDir: config.uiDir, readGpu: readGpuPercent, setup, live, news, voice, dj, season, update });
   const address = await listen(server, config.port);
 
   live.start();
   news.start();
+  season.start();
+  update.start();
 
   return {
     address,
@@ -97,6 +105,8 @@ export async function startRadio(config, { wrapEngine = engine => engine } = {})
       closing = true;
       server.closeAllConnections();
       server.close();
+      season.close();
+      update.close();
       await Promise.all([live.close(), news.close(), voice.close(), djModel.close(), setup.close(), station.close()]);
     },
   };

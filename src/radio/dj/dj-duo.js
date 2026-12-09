@@ -1,6 +1,7 @@
 import { buildDjWriterRequest } from './prompts.js';
 import { readWav, writeWav } from '../../engine/wav.js';
 import { normalizeSpeech } from '../news/news-script.js';
+import { hostFitsStyle } from '../../ui/assets/dj-flow.js';
 
 /** JSON schema for the writer: 2–4 alternating turns. llama-server turns it into a grammar. */
 const SCHEMA = { type: 'object', properties: { turns: { type: 'array', minItems: 2, maxItems: 4, items: { type: 'object', properties: { host: { enum: ['A', 'B'] }, text: { type: 'string' } }, required: ['host', 'text'] } } }, required: ['turns'] };
@@ -13,7 +14,7 @@ export const occurrences = (text, needle) => (text.match(new RegExp(`(?<![\\p{L}
 
 /** The station DJ's co-host: the other sex, the one suited to the style first. Null when the catalog has none. */
 export function coHostFor(djs, dj, styleId) {
-  const others = djs.filter((entry) => entry.gender && dj?.gender && entry.gender !== dj.gender);
+  const others = djs.filter((entry) => entry.gender && dj?.gender && entry.gender !== dj.gender && hostFitsStyle(entry, styleId));
   return others.find((entry) => entry.bestFor?.includes(styleId)) ?? others[0] ?? null;
 }
 
@@ -54,7 +55,7 @@ export function parseDuo(raw, hosts) {
  * station, the title or a genre (invented places, days, artists). The first word of a sentence
  * is not checked: it is capitalised anyway, so an invented name there passes.
  */
-export function validateDuo(turns, { title, hosts, stationName = '', genres = [] }) {
+export function validateDuo(turns, { title, hosts, stationName = '', genres = [], names = [] }) {
   if (!Array.isArray(turns) || turns.length < 2 || turns.length > 4) return false;
   if (turns.some((turn, index) => turn.host !== index % 2 || words(turn.text).length < 4 || words(turn.text).length > 30)) return false;
   // A host saying their own name sounds like a label read aloud.
@@ -63,7 +64,7 @@ export function validateDuo(turns, { title, hosts, stationName = '', genres = []
   const count = words(all).length;
   if (count < 35 || count > 80 || occurrences(all, title) !== 1 || occurrences(turns.at(-1).text, title) !== 1) return false;
   if (/[\[\]<>*_`#{}]/.test(all) || /\b(?:previous track|last song)\b/i.test(all)) return false;
-  const allowed = new Set(`${hosts.map((host) => host.name).join(' ')} ${stationName} ${title} ${genres.join(' ')} LVX DJ DJs FM AM TV I I'm I'd I'll I've OK`.toLowerCase().match(/[\p{L}'-]+/gu) ?? []);
+  const allowed = new Set(`${hosts.map((host) => host.name).join(' ')} ${stationName} ${title} ${genres.join(' ')} ${names.join(' ')} LVX DJ DJs FM AM TV I I'm I'd I'll I've OK`.toLowerCase().match(/[\p{L}'-]+/gu) ?? []);
   return turns.every((turn) => [...turn.text.matchAll(/(?<![.!?]\s)(?<!^)(?<![\p{L}\p{N}'-])(\p{Lu}[\p{L}'-]*)/gu)].every((match) => allowed.has(match[1].toLowerCase())));
 }
 

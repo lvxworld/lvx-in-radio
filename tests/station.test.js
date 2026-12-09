@@ -5,7 +5,7 @@ import { once } from 'node:events';
 import { chmod, mkdir, mkdtemp, readdir, readFile, rename, rm, stat, truncate, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { afterEach, beforeEach, test } from 'node:test';
+import { afterEach, beforeEach, describe, test } from 'node:test';
 
 import { EngineAbortedError } from '../src/engine/audiocpp.js';
 import { engineAvailability, ModelMissingError } from '../src/engine/availability.js';
@@ -23,6 +23,7 @@ import { decodeCode, encodeCode } from '../src/ui/assets/lvx-code.js';
 import { answerFrom, createDeck, tempoFromTaps } from '../src/ui/assets/signal-game.js';
 import { buildStyle, GENRES, validateConfig } from '../src/radio/style.js';
 import { createApp, listen } from '../src/server/app.js';
+import { canonicalChristmas, CHRISTMAS, CHRISTMAS_STYLE_SUNG, CHRISTMAS_TITLES } from '../src/ui/assets/christmas.js';
 
 const config = { mix: { Jazz: 30, 'Lo-fi': 70 }, energy: 25, bpm: 80, dark: 30, melody: true, mood: 'Sunday light' };
 
@@ -1515,7 +1516,7 @@ test('loadConfig keeps its defaults without overrides', () => {
 
 test('startRadio serves the API and closes', async () => {
   const empty = join(root, 'empty');
-  const radio = await startRadio({ ...loadConfig({}, { dataDir: empty, luxDir: join(root, 'no-lux'), modelDir: join(root, 'no-model') }), port: 0 });
+  const radio = await startRadio({ ...loadConfig({ LVX_UPDATE_URL: 'http://127.0.0.1:1/latest' }, { dataDir: empty, luxDir: join(root, 'no-lux'), modelDir: join(root, 'no-model') }), port: 0 });
   const response = await fetch(`${radio.address}/api/gpu`);
   assert.equal(response.status, 200);
   await radio.close();
@@ -1597,11 +1598,12 @@ test('no model still plays Lux and stored songs, and starts no engine', async ()
   await radio.close();
 });
 
-test('the API reports the engine, and a refused station is a clear error', async () => {
+test('the API reports the engine version and its missing files, and a refused station is a clear error', async () => {
   const { radio } = await radioWithoutModel();
   const server = createApp({ station: radio, uiDir: join(root, 'ui') });
   const address = await listen(server);
-  assert.deepEqual(await (await fetch(`${address}/api/engine`)).json(), { ready: false, missing: [MODEL_FILES[0]] });
+  const { version } = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.deepEqual(await (await fetch(`${address}/api/engine`)).json(), { ready: false, missing: [MODEL_FILES[0]], version });
   const refused = await fetch(`${address}/api/prepare`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ config }) });
   assert.equal(refused.status, 409);
   server.closeAllConnections();
@@ -1652,4 +1654,224 @@ test('Country and Folk are genres with their own sound and questions, and Reggae
     assert.equal(createDeck({ genres: [{ name, color: '#fff' }], signalsOnly: true }).next().kind, 'signal');
     assert.deepEqual(decodeCode(encodeCode({ ...sound, scenario: undefined, seed: 7 })).mix, sound.mix);
   }
+});
+
+describe('christmas library', () => {
+  const christmas = canonicalChristmas({ seed: 11 });
+  const instrumental = canonicalChristmas({ seed: 11, instrumental: true });
+  const ordinary = { ...christmas, scenario: 'Have fun' };
+
+  test('a stored JSON without a bucket loads from its folder and replay picking does not throw', async () => {
+    const bucket = 'xmas-pop+rb-steady';
+    const directory = join(root, bucket);
+    await mkdir(directory, { recursive: true });
+    await writeFile(join(directory, 'legacy.json'), JSON.stringify({
+      id: 'legacy', stationId: 'mine', generation: christmas, liked: true,
+    }));
+    await writeFile(join(directory, 'legacy.wav'), Buffer.from('wav'));
+    const loaded = new Library(root);
+    await loaded.load();
+    assert.doesNotThrow(() => loaded.pick('pop+rb-steady', new Set(), 'mine'));
+    assert.equal(loaded.get('legacy').bucket, bucket);
+    assert.equal(loaded.pick('pop+rb-steady', new Set(), 'mine'), null);
+    assert.equal(loaded.pick(bucket, new Set(), 'mine').id, 'legacy');
+    assert.equal(loaded.audioPath('legacy'), join(directory, 'legacy.wav'));
+  });
+
+  test('Christmas buckets have their own namespace and preserve the instrumental suffix', () => {
+    assert.equal(bucketFor(christmas), 'xmas-pop+rb-steady');
+    assert.equal(bucketFor(instrumental), 'xmas-pop+rb-steady-instrumental');
+    assert.equal(bucketFor({ mix: { Jazz: 45, Pop: 35, Classical: 20 }, energy: 45 }), 'jazz+pop-steady');
+    assert.equal(bucketFor(ordinary), 'pop+rb-steady');
+  });
+
+  for (const [name, target, other] of [
+    ['Christmas', christmas, ordinary],
+    ['ordinary', ordinary, christmas],
+  ]) {
+    test(`${name} stations never borrow liked songs across the Christmas boundary`, async () => {
+      await storedOnStation('other', 'another-station', other, { liked: true });
+      await storedOnStation('matching', 'matching-station', target);
+      await station.tune(target, { fromLibrary: true });
+      assert.equal(station.snapshot().tracks[0].id, 'matching');
+      assert.ok(station.snapshot().tracks.every((track) => track.id !== 'other'));
+      assert.equal(engine.requests.length, 0);
+      assert.equal(library.get('other').liked, true);
+    });
+
+    test(`${name} stations cannot use their own-song shortcut across the Christmas boundary`, async () => {
+      const own = await stations.open(target, {});
+      await storedOnStation('other', own.id, other, { liked: true });
+      await storedOnStation('matching', own.id, target);
+      await station.tune(target, { fromLibrary: true, stationId: own.id });
+      assert.equal(station.snapshot().tracks[0].id, 'matching');
+      assert.ok(station.snapshot().tracks.every((track) => track.id !== 'other'));
+      assert.ok(library.get('other'), 'isolation preserves existing audio');
+    });
+  }
+
+  test('switching vocals while composing finishes the sung job and replays only the instrumental bucket', async () => {
+    await station.tune(christmas);
+    const running = station.snapshot().tracks[0];
+    const ownId = station.snapshot().station.id;
+    await storedOnStation('sung-replay', ownId, christmas, { liked: true });
+    await storedOnStation('instrumental-replay', ownId, instrumental);
+    station.steer(instrumental);
+    assert.equal(engine.requests.length, 1);
+    assert.equal(engine.aborts, 0);
+    assert.equal(running.generation.instrumental, undefined);
+    engine.finish();
+    await settle();
+    const finished = station.snapshot().tracks.find((track) => track.id === running.id);
+    assert.equal(finished.status, 'ready');
+    assert.equal(library.get(running.id).bucket, 'xmas-pop+rb-steady');
+    assert.equal(library.get(running.id).generation.instrumental, undefined);
+    assert.deepEqual(station.snapshot().tracks.filter((track) => track.source === 'library').map((track) => track.id), ['instrumental-replay']);
+    assert.equal(station.snapshot().tracks.at(-1).generation.instrumental, true);
+    assert.equal(engine.aborts, 0);
+  });
+
+  test('reopening either Christmas vocal mode excludes own songs from the other mode', async () => {
+    for (const [target, other] of [[christmas, instrumental], [instrumental, christmas]]) {
+      const own = await stations.open(target, {});
+      const mode = target.instrumental ? 'instrumental' : 'sung';
+      await storedOnStation(`${mode}-wrong`, own.id, other, { liked: true });
+      await storedOnStation(`${mode}-matching`, own.id, target);
+      await station.tune(target, { fromLibrary: true, stationId: own.id });
+      assert.equal(station.snapshot().tracks[0].id, `${mode}-matching`);
+      assert.ok(station.snapshot().tracks.every((track) => track.status !== 'ready' || Boolean(track.generation.instrumental) === Boolean(target.instrumental)));
+    }
+  });
+
+  test('ordinary generation uses Christmas titles for its first and following songs', async () => {
+    await station.tune(christmas);
+    const first = station.snapshot().tracks[0];
+    assert.ok(CHRISTMAS_TITLES.includes(first.title));
+    engine.finish();
+    await settle();
+    assert.equal(library.get(first.id).title, first.title);
+    const next = station.snapshot().tracks.at(-1);
+    assert.equal(next.source, 'new');
+    assert.notEqual(next.id, first.id);
+    assert.ok(CHRISTMAS_TITLES.includes(next.title));
+  });
+
+  test('successive Christmas songs use their own seeds for the A, B and C recipes', async () => {
+    await station.tune(canonicalChristmas({ seed: 0 }));
+    for (let seed = 0; seed < 3; seed += 1) {
+      assert.equal(engine.requests.at(-1).seed, seed);
+      assert.equal(engine.requests.at(-1).options.style, CHRISTMAS_STYLE_SUNG[seed]);
+      if (seed === 2) break;
+      engine.finish();
+      await settle();
+      const track = station.snapshot().tracks.find(track => track.seed === seed && track.status === 'ready');
+      assert.ok(track);
+      await station.setPlayback({ trackId: track.id, positionSec: 0, playing: true });
+    }
+  });
+
+  test('preparation stores its first song with a Christmas title', async () => {
+    const stationId = await station.prepare(christmas);
+    engine.finish();
+    await settle();
+    assert.equal(station.snapshot().preparation.status, 'ready');
+    const song = library.pick(bucketFor(christmas), new Set(), stationId);
+    assert.ok(CHRISTMAS_TITLES.includes(song.title));
+    assert.equal(song.bucket, 'xmas-pop+rb-steady');
+  });
+});
+
+describe('christmas lock', () => {
+  test('the shared lock canonicalizes Christmas and leaves ordinary configs unchanged', async () => {
+    const { lockChristmas } = await import('../src/radio/christmas-lock.js');
+    assert.equal(lockChristmas(config), config);
+    assert.deepEqual(lockChristmas({ ...canonicalChristmas({ seed: 5 }), hint: '', instrumental: false, extra: 'discard' }), canonicalChristmas({ seed: 5 }));
+    assert.deepEqual(lockChristmas(canonicalChristmas({ seed: 0, instrumental: true })), canonicalChristmas({ seed: 0, instrumental: true }));
+    assert.throws(() => lockChristmas({ ...canonicalChristmas(), mix: { Pop: 100 } }), { name: 'TypeError', message: 'Christmas has a fixed sound' });
+  });
+
+  test('prepare rejects a Christmas code with edited DNA before generation or persistence', async () => {
+    await assert.rejects(station.prepare({ ...canonicalChristmas({ seed: 5 }), mix: { Pop: 100 } }), { name: 'TypeError', message: 'Christmas has a fixed sound' });
+    assert.equal(engine.requests.length, 0);
+    assert.equal(stations.list().length, 0);
+    assert.equal(station.snapshot().preparation, null);
+  });
+
+  test('tune and steer reject all fixed DNA changes before ordinary validation', async () => {
+    const christmas = canonicalChristmas({ seed: 5 });
+    for (const change of [
+      { mix: { Polka: 100 } }, { energy: 46 }, { bpm: 101 }, { dark: 21 },
+      { melody: false }, { mood: 'different' }, { flavors: ['unknown'] }, { hint: 'Jazz' },
+    ]) {
+      await assert.rejects(station.tune({ ...christmas, ...change }), { name: 'TypeError', message: 'Christmas has a fixed sound' });
+    }
+    await station.tune(christmas);
+    const ownId = station.snapshot().station.id;
+    for (const change of [{ mix: { Pop: 100 } }, { mood: 'different' }, { flavors: ['unknown'] }]) {
+      assert.throws(() => station.steer({ ...christmas, ...change }), { name: 'TypeError', message: 'Christmas has a fixed sound' });
+    }
+    assert.deepEqual(stations.get(ownId).config, christmas);
+    assert.equal(engine.requests.length, 1);
+    assert.equal(engine.aborts, 0);
+  });
+
+  test('tune and steer store only canonical fields and preserve seed and vocal mode', async () => {
+    await station.tune({ ...canonicalChristmas({ seed: 5 }), hint: '', instrumental: false, extra: 'discard' });
+    assert.deepEqual(station.snapshot().station.config, canonicalChristmas({ seed: 5 }));
+    const running = station.snapshot().tracks[0];
+    station.steer({ ...canonicalChristmas({ seed: 0, instrumental: true }), hint: '', extra: 'discard' });
+    await settle();
+    assert.deepEqual(station.snapshot().station.config, canonicalChristmas({ seed: 0, instrumental: true }));
+    assert.equal(station.snapshot().station.name, CHRISTMAS.stInstrumental);
+    assert.deepEqual(running.generation, canonicalChristmas({ seed: 5 }));
+    assert.equal(engine.aborts, 0);
+  });
+
+  test('prepare stores canonical settings with the fixed name and quote', async () => {
+    const id = await station.prepare({ ...canonicalChristmas({ seed: 5 }), hint: '', extra: 'discard' }, { identity: { name: 'Other', chosenName: 'Custom', quote: 'Other quote' } });
+    assert.deepEqual(stations.get(id).config, canonicalChristmas({ seed: 5 }));
+    assert.equal(stations.get(id).name, CHRISTMAS.st);
+    assert.equal(stations.get(id).quote, CHRISTMAS.tag);
+    assert.equal(engine.requests[0].seed, 5);
+  });
+
+  for (const instrumental of [false, true]) {
+    test(`${instrumental ? 'instrumental' : 'sung'} Christmas identity stays fixed on open, rename and reopen`, async () => {
+      const christmas = canonicalChristmas({ seed: 5, instrumental });
+      const name = instrumental ? 'Snow Globe Instrumental' : 'Snow Globe';
+      const identity = { name: 'Other', chosenName: 'Custom', quote: 'Other quote' };
+      await station.tune(christmas, { identity });
+      const own = station.snapshot().station;
+      assert.equal(own.name, name);
+      assert.equal(own.quote, CHRISTMAS.tag);
+      await station.renameStation(own.id, 'Changed');
+      assert.equal(stations.get(own.id).name, name);
+      await stations.rename(own.id, 'Changed directly');
+      assert.equal(stations.get(own.id).name, name);
+      const reopened = await stations.open(christmas, identity);
+      assert.equal(reopened.id, own.id);
+      assert.equal(reopened.name, name);
+      assert.equal(reopened.quote, CHRISTMAS.tag);
+    });
+  }
+
+  test('a saved Christmas station cannot be tuned or steered with a non-Christmas config', async () => {
+    const christmas = canonicalChristmas({ seed: 5 });
+    await station.tune(christmas);
+    const ownId = station.snapshot().station.id;
+    const ordinary = { ...christmas, scenario: 'Have fun' };
+    await assert.rejects(station.tune(ordinary, { fromLibrary: true, stationId: ownId }), { name: 'TypeError', message: 'Christmas has a fixed sound' });
+    assert.throws(() => station.steer(ordinary), { name: 'TypeError', message: 'Christmas has a fixed sound' });
+    assert.deepEqual(stations.get(ownId).config, christmas);
+    assert.equal(engine.requests.length, 1);
+    assert.equal(engine.aborts, 0);
+  });
+
+  test('canonicalization still rejects invalid listener choice types', async () => {
+    for (const change of [{ instrumental: 'yes' }, { instrumental: null }, { seed: -1 }, { seed: '5' }]) {
+      await assert.rejects(station.prepare({ ...canonicalChristmas(), ...change }), TypeError);
+    }
+    assert.equal(engine.requests.length, 0);
+    assert.equal(stations.list().length, 0);
+  });
 });

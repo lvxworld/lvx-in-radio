@@ -148,7 +148,7 @@ test('1 to N: the first slot after tuning comes after 1 to N songs, counting the
 
 test('the settings API accepts a 1 to 1 cadence and refuses 0 with 400', async (t) => {
   const root = await mkdtemp(join(tmpdir(), 'lvx-dj-cadence-api-'));
-  const config = loadConfig({ LVX_DATA_DIR: root, LVX_PORT: '0', LVX_NEWS_VOICE_DIR: join(root, 'voice') }, { modelDir: join(root, 'models'), engineBinary: join(root, 'missing'), modelSpecs: root, luxDir: join(root, 'lux') });
+  const config = loadConfig({ LVX_UPDATE_URL: 'http://127.0.0.1:1/latest', LVX_DATA_DIR: root, LVX_PORT: '0', LVX_NEWS_VOICE_DIR: join(root, 'voice') }, { modelDir: join(root, 'models'), engineBinary: join(root, 'missing'), modelSpecs: root, luxDir: join(root, 'lux') });
   const radio = await startRadio(config, { wrapEngine: () => ({ run() { throw new Error('No inference expected'); }, async abort() {}, async stop() {} }) });
   t.after(async () => { await radio.close(); await rm(root, { recursive: true, force: true }); });
   const post = (body) => fetch(`${radio.address}/api/dj/settings`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });

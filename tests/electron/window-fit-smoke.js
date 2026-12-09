@@ -38,7 +38,7 @@ async function run() {
   let engineRuns = 0;
   try {
     app.dock?.hide();
-    const config = loadConfig({ LVX_DATA_DIR: data, LVX_PORT: '0' });
+    const config = loadConfig({ LVX_UPDATE_URL: 'http://127.0.0.1:1/latest', LVX_DATA_DIR: data, LVX_PORT: '0' });
     const library = new Library(config.libraryDir);
     await library.load();
     const stations = new StationStore(config.stationsFile, { reservedFrequencies: RESERVED_FREQUENCIES });

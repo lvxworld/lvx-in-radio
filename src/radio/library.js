@@ -1,9 +1,12 @@
 import { mkdir, readdir, readFile, rename, rm, rmdir, stat, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 
+import { isChristmas } from '../ui/assets/christmas.js';
+
 const MAX_UNLIKED_PER_BUCKET = 12;
 const MAX_UNLIKED_BYTES = 3 * 1024 ** 3;
 const BUCKET_GENRES = 2;
+const CHRISTMAS_BUCKET_PREFIX = 'xmas-';
 
 function energyBand(energy) {
   if (energy < 30) return 'calm';
@@ -19,13 +22,14 @@ function isKept(song) {
  * Groups songs that can stand in for each other: the two strongest genres and
  * the energy band. Small changes to the controls stay in the same bucket.
  */
-export function bucketFor({ mix, energy, instrumental }) {
+export function bucketFor(config) {
+  const { mix, energy, instrumental } = config;
   const genres = Object.entries(mix)
     .sort(([nameA, a], [nameB, b]) => b - a || nameA.localeCompare(nameB))
     .slice(0, BUCKET_GENRES)
     .map(([name]) => name.toLowerCase().replace(/[^a-z0-9]+/g, ''))
     .sort();
-  return `${genres.join('+')}-${energyBand(energy)}${instrumental ? '-instrumental' : ''}`;
+  return `${isChristmas(config) ? CHRISTMAS_BUCKET_PREFIX : ''}${genres.join('+')}-${energyBand(energy)}${instrumental ? '-instrumental' : ''}`;
 }
 
 /**
@@ -51,6 +55,7 @@ export class Library {
         if (!name.endsWith('.json')) continue;
         try {
           const song = JSON.parse(await readFile(join(directory, name), 'utf8'));
+          song.bucket ??= bucket.name;
           this.#songs.set(song.id, song);
         } catch (error) {
           console.error(`Skipping unreadable song ${name}:`, error.message);
@@ -82,13 +87,16 @@ export class Library {
 
   /**
    * The next song to replay: this station's own songs first, then liked songs,
-   * then the longest unheard.
+   * then the longest unheard. Christmas always requires the exact bucket,
+   * including vocal mode, even for this station's own songs.
    */
   pick(bucket, excludedIds, stationId) {
     let best = null;
+    const christmas = bucket.startsWith(CHRISTMAS_BUCKET_PREFIX);
     for (const song of this.#songs.values()) {
       const own = song.stationId === stationId;
-      if ((song.bucket !== bucket && !own) || song.disliked || excludedIds.has(song.id)) continue;
+      if (song.bucket !== bucket && (!own || christmas || song.bucket?.startsWith(CHRISTMAS_BUCKET_PREFIX) === true)) continue;
+      if (song.disliked || excludedIds.has(song.id)) continue;
       const bestOwn = best?.stationId === stationId;
       const better =
         !best ||

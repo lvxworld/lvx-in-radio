@@ -40,6 +40,17 @@
       "text": "Welcome to LVX in Radio. Here is a quick voice check before we get back to the music. I promise this introduction is shorter than the settings menu."
     },
     {
+      "djId": "santa",
+      "styleId": "christmas",
+      "file": "santa.mp3",
+      "sizeBytes": 84480,
+      "durationSec": 10.48,
+      "sha256": "9085f493f61a2eb547a1e85ec2f937fb0958bee838fa42d942fb97d70919d6cc",
+      "promptHash": "710f6bb8aa8626325e8ec360d6b692b1a2a6656503cbd3367f41f7a4e36d4512",
+      "voiceVersion": "qwen3tts-customvoice-0c0e3051",
+      "text": "Welcome to LVX in Radio. Here is a quick voice check before we get back to the music. I promise this introduction is shorter than the settings menu."
+    },
+    {
       "djId": "serena",
       "styleId": "relax",
       "file": "serena.mp3",
